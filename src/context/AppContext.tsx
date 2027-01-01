@@ -1,10 +1,15 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { AppState, Language, TopicId } from '../types';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { AppState, Language, SlideJumpTarget, TopicId } from '../types';
 import { roadmap } from '../data/roadmap';
 
 interface AppContextType extends AppState {
   setCurrentTopic: (id: TopicId) => void;
+  pendingSlideJump: SlideJumpTarget | null;
+  jumpToSlide: (id: TopicId, slide?: number) => void;
+  clearSlideJump: () => void;
   markCompleted: (id: TopicId) => void;
+  completeChapter: () => void;
+  resetChapterCompletion: () => void;
   toggleTeacherMode: () => void;
   toggleRevealAnswers: () => void;
   togglePointerMode: () => void;
@@ -37,12 +42,15 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentTopicId, setCurrentTopicId] = useState<TopicId>('page-1');
   const [completedTopics, setCompletedTopics] = useState<TopicId[]>([]);
+  const [isChapterCompleted, setIsChapterCompleted] = useState(false);
   const [isTeacherMode, setIsTeacherMode] = useState(true);
   const [revealAnswers, setRevealAnswers] = useState(false);
   const [isPointerMode, setIsPointerMode] = useState(false);
   const [isDrawMode, setIsDrawMode] = useState(false);
   const [contentZoom, setContentZoom] = useState(1);
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
+  const [pendingSlideJump, setPendingSlideJump] = useState<SlideJumpTarget | null>(null);
+  const jumpNonceRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -63,23 +71,57 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const setCurrentTopic = (id: TopicId) => {
     setCurrentTopicId(id);
+    setIsChapterCompleted(false);
     setRevealAnswers(false);
+    setPendingSlideJump(null);
   };
+
+  const jumpToSlide = useCallback((id: TopicId, slide = 1) => {
+    jumpNonceRef.current += 1;
+    setCurrentTopicId(id);
+    setIsChapterCompleted(false);
+    setRevealAnswers(false);
+    setPendingSlideJump({
+      topicId: id,
+      slide: Math.max(1, slide),
+      nonce: jumpNonceRef.current,
+    });
+  }, []);
+
+  const clearSlideJump = useCallback(() => {
+    setPendingSlideJump(null);
+  }, []);
 
   const markCompleted = (id: TopicId) => {
     setCompletedTopics((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
 
+  const completeChapter = () => {
+    markCompleted(currentTopicId);
+    setIsChapterCompleted(true);
+  };
+
+  const resetChapterCompletion = () => {
+    setIsChapterCompleted(false);
+  };
+
   const nextTopic = () => {
+    if (isChapterCompleted) return;
     const currentIndex = roadmap.findIndex((t) => t.id === currentTopicId);
     if (currentIndex < roadmap.length - 1) {
       markCompleted(currentTopicId);
       setCurrentTopicId(roadmap[currentIndex + 1].id);
       setRevealAnswers(false);
+    } else {
+      completeChapter();
     }
   };
 
   const prevTopic = () => {
+    if (isChapterCompleted) {
+      setIsChapterCompleted(false);
+      return;
+    }
     const currentIndex = roadmap.findIndex((t) => t.id === currentTopicId);
     if (currentIndex > 0) {
       setCurrentTopicId(roadmap[currentIndex - 1].id);
@@ -100,6 +142,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       value={{
         currentTopicId,
         completedTopics,
+        isChapterCompleted,
         isTeacherMode,
         revealAnswers,
         isPointerMode,
@@ -107,7 +150,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         contentZoom,
         language,
         setCurrentTopic,
+        pendingSlideJump,
+        jumpToSlide,
+        clearSlideJump,
         markCompleted,
+        completeChapter,
+        resetChapterCompletion,
         toggleTeacherMode,
         toggleRevealAnswers,
         togglePointerMode,

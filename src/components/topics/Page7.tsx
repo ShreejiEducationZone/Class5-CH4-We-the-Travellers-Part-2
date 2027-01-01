@@ -1,25 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Check, Delete, MapPin, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useMascot } from '../../context/MascotContext';
+import { motion } from 'motion/react';
+import { Check, Delete, MapPin, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { useDoubleTapHandler } from '../../hooks/useTapNavigation';
 import { useI18n } from '../../i18n/useI18n';
-import { Mascot3D } from '../mascot/Mascot3D';
-import { StageTopBar } from '../ui/TravelVisuals';
-
-const FADE = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.98 },
-  transition: { duration: 0.25, ease: 'easeOut' as const },
-};
+import { DragGhostPortal } from '../ui/DragGhostPortal';
+import {
+  BottomActionDock,
+  LessonStage,
+  LessonTopBar,
+  OpenIntroCanvas,
+  QuestionHeader,
+  StepDots,
+} from '../ui/LessonStage';
 
 const ROAD_LEGS = [
-  { from: 'Delhi', to: 'Mumbai', km: 1600, hi: 'दिल्ली → मुंबई', gu: 'દિલ્હી → મુંબઈ', badge: 'Qutub Minar → Gateway' },
-  { from: 'Mumbai', to: 'Goa', km: 590, hi: 'मुंबई → गोवा', gu: 'મુંબઈ → ગોવા', badge: 'Gateway → Goa Coast' },
-  { from: 'Goa', to: 'Hyderabad', km: 670, hi: 'गोवा → हैदराबाद', gu: 'ગોવા → હૈદરાબાદ', badge: 'Goa → Charminar' },
-  { from: 'Hyderabad', to: 'Puri', km: 1055, hi: 'हैदराबाद → पुरी', gu: 'હૈદરાબાદ → પુરી', badge: 'Charminar → Puri Temple' },
+  { from: 'Delhi', to: 'Mumbai', km: 1600, hi: 'दिल्ली → मुंबई', gu: 'દિલ્હી → મુંબઈ' },
+  { from: 'Mumbai', to: 'Goa', km: 590, hi: 'मुंबई → गोवा', gu: 'મુંબઈ → ગોવા' },
+  { from: 'Goa', to: 'Hyderabad', km: 670, hi: 'गोवा → हैदराबाद', gu: 'ગોવા → હૈદરાબાદ' },
+  { from: 'Hyderabad', to: 'Puri', km: 1055, hi: 'हैदराबाद → पुरी', gu: 'હૈદરાબાદ → પુરી' },
 ];
 
 const Q3_NUMS = [
@@ -62,7 +60,7 @@ const Q3_TARGETS: ClosestTarget[] = [
     target: 13000,
     bestPair: [4840, 8455],
     bestSum: 13295,
-    hint: '≈ 5,000 + 8,500 (compare 4,840+8,455 vs 6,220+7,095!)',
+    hint: 'Compare 4,840 + 8,455 vs 6,220 + 7,095!',
   },
   {
     id: 'd',
@@ -80,7 +78,6 @@ const toPaddedDigits = (num: number, cols: number): (number | null)[] => {
   return Array.from({ length: cols }, (_, i) => (i < pad ? null : Number(s[i - pad])));
 };
 
-/** Chunky Cartoon Calculator (+, −, ×, =) */
 const CartoonCalculator: React.FC = () => {
   const [display, setDisplay] = useState('0');
   const [firstOp, setFirstOp] = useState<number | null>(null);
@@ -130,135 +127,199 @@ const CartoonCalculator: React.FC = () => {
   };
 
   return (
-    <div data-no-tap="true" className="relative flex flex-col items-center select-none shrink-0 pt-3">
-      <div className="flex items-center justify-between w-40 -mb-2.5 z-0 pointer-events-none">
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
+    <div className="relative flex flex-col items-center select-none shrink-0 pt-2">
+      <div className="flex items-center justify-between w-36 -mb-2 z-0 pointer-events-none">
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
       </div>
-
-      <div className="relative z-10 w-[246px] p-4 rounded-[34px] bg-[#FFE680] border-4 border-amber-600 border-b-[10px] shadow-xl">
-        <div className="flex items-center justify-between px-2 mb-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-              <span className="w-2.5 h-1.5 border-b-2 border-slate-800 rounded-full inline-block" />
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-            </div>
-            <span className="text-[11px] font-black text-amber-900">
-              {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
-            </span>
-          </div>
+      <div className="relative z-10 w-[232px] p-3.5 rounded-[30px] bg-[#FFE680] border-4 border-amber-600 border-b-[8px] shadow-md">
+        <div className="flex items-center justify-between px-1.5 mb-2">
+          <span className="text-sm font-bold text-amber-900 tabular-nums">
+            {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
+          </span>
           <button
             type="button"
             onClick={clear}
-            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-[11px] font-black cursor-pointer active:translate-y-0.5"
+            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-xs font-semibold cursor-pointer"
           >
-            AC
+            Clr
           </button>
         </div>
-
-        <div className="w-full px-3.5 py-2 rounded-2xl bg-[#E8F8E5] border-[3px] border-amber-700/70 text-right font-mono text-2xl font-black text-slate-900 tabular-nums mb-3 shadow-inner overflow-hidden">
+        <div className="w-full px-3 py-1.5 rounded-xl bg-[#E8F8E5] border-[2.5px] border-amber-700/70 text-right font-mono text-2xl font-bold text-slate-900 tabular-nums mb-2.5 overflow-hidden">
           {display}
         </div>
-
-        <div className="grid grid-cols-4 gap-2 text-lg font-black">
+        <div className="grid grid-cols-4 gap-1.5 text-base font-bold tabular-nums">
           {['7', '8', '9'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>
-            +
-          </button>
-
+          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>+</button>
           {['4', '5', '6'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>
-            −
-          </button>
-
+          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>−</button>
           {['1', '2', '3'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>
-            ×
+          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>×</button>
+          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">0</button>
+          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer" aria-label="Backspace">
+            <Delete size={14} />
           </button>
-
-          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-            0
-          </button>
-          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-2xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer active:translate-y-0.5 transition" aria-label="Backspace">
-            <Delete size={15} />
-          </button>
-          <button type="button" onClick={pressEq} className="h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-xl font-black cursor-pointer active:translate-y-0.5 transition">
-            =
-          </button>
+          <button type="button" onClick={pressEq} className="h-9 rounded-xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-lg font-bold cursor-pointer">=</button>
         </div>
       </div>
     </div>
   );
 };
 
-/** Clean Interactive 5-City India Route Map SVG matching PDF p.48 */
 const IndiaRoadTripMap: React.FC<{ tripStep: number }> = ({ tripStep }) => {
   const { tr } = useI18n();
-  // Coordinates within 360x400 viewBox
+
   const stops = [
-    { name: tr('Delhi', 'दिल्ली', 'દિલ્હી'), x: 145, y: 112 },
-    { name: tr('Mumbai', 'मुंबई', 'મુંબઈ'), x: 88, y: 238 },
-    { name: tr('Goa', 'गोवा', 'ગોવા'), x: 102, y: 288 },
-    { name: tr('Hyderabad', 'हैदराबाद', 'હૈદરાબાદ'), x: 164, y: 256 },
-    { name: tr('Puri', 'पुरी', 'પુરી'), x: 248, y: 218 },
+    {
+      name: tr('Delhi', 'दिल्ली', 'દિલ્હી'),
+      x: 204,
+      y: 138,
+      labelX: 220,
+      labelY: 138,
+      align: 'left' as const,
+      pillW: 66,
+    },
+    {
+      name: tr('Mumbai', 'मुंबई', 'મુંબઈ'),
+      x: 122,
+      y: 288,
+      labelX: 106,
+      labelY: 277,
+      align: 'right' as const,
+      pillW: 78,
+    },
+    {
+      name: tr('Goa', 'गोवा', 'ગોવા'),
+      x: 142,
+      y: 356,
+      labelX: 122,
+      labelY: 371,
+      align: 'right' as const,
+      pillW: 58,
+    },
+    {
+      name: tr('Hyderabad', 'हैदराबाद', 'હૈદરાબાદ'),
+      x: 222,
+      y: 324,
+      labelX: 222,
+      labelY: 294,
+      align: 'center' as const,
+      pillW: 96,
+    },
+    {
+      name: tr('Puri', 'पुरी', 'પુરી'),
+      x: 332,
+      y: 256,
+      labelX: 350,
+      labelY: 256,
+      align: 'left' as const,
+      pillW: 56,
+    },
   ];
 
   const legPaths = [
-    'M 145,112 Q 92,168 88,238',
-    'M 88,238 Q 92,265 102,288',
-    'M 102,288 Q 134,282 164,256',
-    'M 164,256 Q 214,244 248,218',
+    'M 204,138 Q 140,204 122,288',
+    'M 122,288 Q 124,324 142,356',
+    'M 142,356 Q 186,360 222,324',
+    'M 222,324 Q 286,308 332,256',
   ];
 
   const legLabels = [
-    { x: 76, y: 175, text: '1,600 km' },
-    { x: 52, y: 266, text: '590 km' },
-    { x: 132, y: 306, text: '670 km' },
-    { x: 222, y: 258, text: '1,055 km' },
+    { cx: 142, cy: 205, text: '1,600 km', lx: 158, ly: 209 },
+    { cx: 70, cy: 324, text: '590 km', lx: 126, ly: 324 },
+    { cx: 206, cy: 386, text: '670 km', lx: 185, ly: 353 },
+    { cx: 322, cy: 326, text: '1,055 km', lx: 288, ly: 297 },
   ];
 
+  const coveredKm = [1600, 590, 670, 1055]
+    .slice(0, tripStep)
+    .reduce((sum, n) => sum + n, 0);
+
   return (
-    <div className="w-full max-w-[380px] p-3 rounded-3xl bg-sky-50/80 border-2 border-sky-200 shadow-xs select-none">
-      <svg viewBox="0 0 360 390" className="w-full h-[310px] sm:h-[340px] overflow-visible">
-        {/* Stylized India Peninsula Outline */}
+    <div className="relative w-[515px] h-[468px] p-3 rounded-3xl bg-gradient-to-br from-sky-100/90 via-cyan-50/80 to-blue-100/85 border-2 border-sky-200 shadow-xs select-none shrink-0 flex items-center justify-center">
+      {/* Live distance badge */}
+      <div className="absolute top-3 left-3 z-10 px-3.5 py-1.5 rounded-full bg-white/95 border border-sky-200 shadow-xs flex items-center gap-2 text-xs font-semibold text-slate-700 tabular-nums">
+        <span className="w-2 h-2 rounded-full bg-rose-500" />
+        <span>{tr('Distance Mapped:', 'तय दूरी:', 'માપેલું અંતર:')}</span>
+        <span className="font-bold text-slate-900">{coveredKm.toLocaleString()} km</span>
+      </div>
+
+      <svg viewBox="0 0 510 495" className="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="indiaLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FEF9C3" />
+            <stop offset="55%" stopColor="#FEF3C7" />
+            <stop offset="100%" stopColor="#FDE68A" />
+          </linearGradient>
+          <filter id="mapDrop" x="-8%" y="-8%" width="116%" height="116%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#0F172A" floodOpacity="0.08" />
+          </filter>
+        </defs>
+
+        {/* Subtle Compass Rose Top Right */}
+        <g transform="translate(454, 48)" opacity="0.72">
+          <circle cx="0" cy="0" r="19" fill="#FFFFFF" fillOpacity="0.85" stroke="#93C5FD" strokeWidth="1.5" />
+          <path d="M 0,-13 L 4,-2 L 0,-5 L -4,-2 Z" fill="#2563EB" />
+          <path d="M 0,13 L 4,2 L 0,5 L -4,2 Z" fill="#94A3B8" />
+          <text x="0" y="-15" textAnchor="middle" fill="#1E3A8A" fontSize="9.5" fontWeight="700">N</text>
+        </g>
+
+        {/* Ocean Labels */}
+        <text x="58" y="424" textAnchor="middle" fill="#0369A1" fillOpacity="0.45" fontSize="12" fontWeight="600" fontStyle="italic">
+          {tr('Arabian Sea', 'अरब सागर', 'અરબી સમુદ્ર')}
+        </text>
+        <text x="366" y="388" textAnchor="middle" fill="#0369A1" fillOpacity="0.45" fontSize="12" fontWeight="600" fontStyle="italic">
+          {tr('Bay of Bengal', 'बंगाल की खाड़ी', 'બંગાળની ખાડી')}
+        </text>
+
+        {/* Accurate Smooth India Landmass Silhouette */}
         <path
-          d="M 122 30 L 166 24 L 182 54 L 204 72 L 244 114 L 274 112 L 298 100 L 325 122 L 310 156 L 272 178 L 260 218 L 222 254 L 194 316 L 164 368 L 138 354 L 116 298 L 88 238 L 62 192 L 42 158 L 78 140 L 82 106 L 110 76 Z"
-          fill="#FEF3C7"
+          d="M 190 24 L 218 20 L 236 36 L 246 52 L 260 72 L 288 98 L 328 122 L 364 134 L 376 118 L 388 132 L 408 130 L 448 108 L 480 124 L 470 146 L 456 162 L 446 198 L 430 206 L 420 178 L 396 176 L 390 162 L 372 166 L 380 196 L 368 222 L 348 244 L 334 272 L 296 304 L 276 336 L 260 368 L 246 408 L 244 434 L 216 466 L 202 474 L 188 454 L 174 422 L 156 380 L 140 344 L 126 300 L 120 274 L 112 242 L 98 260 L 72 250 L 64 228 L 82 220 L 62 206 L 78 188 L 106 186 L 86 162 L 106 134 L 134 108 L 136 86 L 156 62 L 162 40 Z"
+          fill="url(#indiaLandGrad)"
           stroke="#D97706"
           strokeWidth="2.5"
           strokeLinejoin="round"
+          filter="url(#mapDrop)"
         />
 
-        {/* Faint Full Route Guide */}
+        {/* Subtle Lakshadweep & Andaman Islands */}
+        <g fill="#FDE68A" stroke="#D97706" strokeWidth="1.2" opacity="0.85">
+          <circle cx="114" cy="436" r="2.2" />
+          <circle cx="120" cy="448" r="2" />
+          <circle cx="112" cy="458" r="2.2" />
+          <ellipse cx="422" cy="396" rx="3" ry="9" />
+          <ellipse cx="428" cy="418" rx="2.5" ry="7" />
+          <ellipse cx="432" cy="438" rx="2.5" ry="6" />
+        </g>
+
+        {/* Planned dashed background road paths */}
         {legPaths.map((d, i) => (
-          <path key={`bg-${i}`} d={d} fill="none" stroke="#CBD5E1" strokeWidth="4" strokeDasharray="6 5" />
+          <path
+            key={`bg-${i}`}
+            d={d}
+            fill="none"
+            stroke="#94A3B8"
+            strokeOpacity="0.45"
+            strokeWidth="4"
+            strokeDasharray="6 6"
+            strokeLinecap="round"
+          />
         ))}
 
-        {/* Active Animated Route Legs */}
+        {/* Animated active highway paths */}
         {legPaths.map((d, i) =>
           tripStep >= i + 1 ? (
             <motion.path
               key={`act-${i}`}
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.55, ease: 'easeOut' }}
               d={d}
               fill="none"
               stroke="#E11D48"
@@ -268,38 +329,106 @@ const IndiaRoadTripMap: React.FC<{ tripStep: number }> = ({ tripStep }) => {
           ) : null
         )}
 
-        {/* Distance Badges */}
-        {legLabels.map((lbl, i) =>
-          tripStep >= i + 1 ? (
-            <motion.g key={`lbl-${i}`} initial={{ scale: 0 }} animate={{ scale: 1 }}>
-              <rect x={lbl.x - 35} y={lbl.y - 12} width="70" height="22" rx="11" fill="#FFFFFF" stroke="#E11D48" strokeWidth="2" />
-              <text x={lbl.x} y={lbl.y + 3} textAnchor="middle" fill="#BE123C" fontSize="11.5" fontWeight="900">
+        {/* Distance pills with thin pointer tethers so zero overlap */}
+        {legLabels.map((lbl, i) => {
+          if (tripStep < i + 1) return null;
+          const isCurrent = tripStep === i + 1;
+          return (
+            <motion.g
+              key={`lbl-${i}`}
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.25 }}
+            >
+              <line
+                x1={lbl.cx}
+                y1={lbl.cy}
+                x2={lbl.lx}
+                y2={lbl.ly}
+                stroke="#FB7185"
+                strokeWidth="1.5"
+                strokeDasharray="3 2"
+              />
+              <rect
+                x={lbl.cx - 42}
+                y={lbl.cy - 13}
+                width="84"
+                height="26"
+                rx="13"
+                fill={isCurrent ? '#FFF1F2' : '#FFFFFF'}
+                stroke="#E11D48"
+                strokeWidth={isCurrent ? '2.2' : '1.7'}
+              />
+              <text
+                x={lbl.cx}
+                y={lbl.cy + 4.5}
+                textAnchor="middle"
+                fill="#BE123C"
+                fontSize="13"
+                fontWeight="700"
+              >
                 {lbl.text}
               </text>
             </motion.g>
-          ) : null
-        )}
+          );
+        })}
 
-        {/* 5 City Pins */}
+        {/* City pins + crisp non-overlapping city label pills */}
         {stops.map((st, idx) => {
           const active = tripStep >= idx;
+          const isLatest = tripStep === idx;
+          const rx =
+            st.align === 'left'
+              ? st.labelX
+              : st.align === 'right'
+                ? st.labelX - st.pillW
+                : st.labelX - st.pillW / 2;
+          const ry = st.labelY - 13;
+
           return (
             <g key={idx}>
+              <line
+                x1={st.x}
+                y1={st.y}
+                x2={st.align === 'left' ? rx : st.align === 'right' ? rx + st.pillW : st.x}
+                y2={st.labelY}
+                stroke={active ? '#0F172A' : '#94A3B8'}
+                strokeWidth="1.2"
+                strokeOpacity="0.45"
+              />
               <circle
                 cx={st.x}
                 cy={st.y}
-                r={active ? 8 : 5}
+                r={isLatest ? 11 : 7}
+                fill={idx === 0 ? '#2563EB' : active ? '#10B981' : '#94A3B8'}
+                fillOpacity="0.22"
+              />
+              <circle
+                cx={st.x}
+                cy={st.y}
+                r={active ? 7.5 : 5.5}
                 fill={idx === 0 ? '#2563EB' : active ? '#10B981' : '#94A3B8'}
                 stroke="#FFFFFF"
                 strokeWidth="2.5"
               />
+              <rect
+                x={rx}
+                y={ry}
+                width={st.pillW}
+                height="26"
+                rx="8"
+                fill={isLatest ? '#0F172A' : '#FFFFFF'}
+                fillOpacity={active ? 0.98 : 0.88}
+                stroke={isLatest ? '#0F172A' : active ? '#CBD5E1' : '#E2E8F0'}
+                strokeWidth="1.4"
+              />
               <text
-                x={st.x + (idx === 1 || idx === 2 ? -12 : 12)}
-                y={st.y + 4}
-                textAnchor={idx === 1 || idx === 2 ? 'end' : 'start'}
-                fill="#0F172A"
-                fontSize="12"
-                fontWeight="900"
+                x={rx + st.pillW / 2}
+                y={st.labelY + 4.5}
+                textAnchor="middle"
+                fill={isLatest ? '#FFFFFF' : active ? '#0F172A' : '#475569'}
+                fontSize="13"
+                fontWeight="700"
               >
                 {st.name}
               </text>
@@ -311,56 +440,36 @@ const IndiaRoadTripMap: React.FC<{ tripStep: number }> = ({ tripStep }) => {
   );
 };
 
-// Stages:
-// 0: Scenic Road Trip Hero (/images/roadtrip-india.jpg) + Nazrana Intro
-// 1: Interactive 5-City India Route Map (Delhi -> Mumbai -> Goa -> Hyderabad -> Puri)
-// 2: Interactive 4-Row Road Trip Total Addition (1,600 + 590 + 670 + 1,055 = 3,915 km) + 0-9 Drag Tray + Check + Reset + Cartoon Calculator
-// 3: Q3 Concept Lesson ("Friendly Thousands" Rounding Trick for Closest Sum!)
-// 4: Q3 Interactive Closest Sum Picker (a..d: 10,000, 15,000, 13,000, 16,000) + Reset + Check + Cartoon Calculator
-const TOTAL_STEPS = 5;
+const TOTAL_SLIDES = 5;
 
 export const Page7: React.FC = () => {
-  const { setMascot, setMascotVisible, stopTimer } = useMascot();
   const { nextTopic, prevTopic, markCompleted } = useAppContext();
   const { tr, lang } = useI18n();
 
   const [stage, setStage] = useState(0);
+  const [visitedSlides, setVisitedSlides] = useState<number[]>([1]);
   const [showClue, setShowClue] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  // Stage 0 hero typewriter
-  const heroTitle = tr(
-    'The Great Indian Road Trip & Closest Sums!',
-    'भारत की महान सड़क यात्रा और करीबी जोड़!',
-    'મહાન ભારત રોડ ટ્રીપ અને નજીકના સરવાળા!'
-  );
-  const [typedChars, setTypedChars] = useState(0);
-  const [heroFactStep, setHeroFactStep] = useState(0);
+  const [tripStep, setTripStep] = useState(0);
 
-  // Stage 1: 0..4 route steps
-  const [tripStep, setTripStep] = useState(1);
-
-  // Stage 2: Interactive Q2 4-row sum (1600 + 590 + 670 + 1055 = 3915)
   const [q2Slots, setQ2Slots] = useState<Record<string, number[]>>({});
   const [q2Checked, setQ2Checked] = useState(false);
   const [q2ActiveSlot, setQ2ActiveSlot] = useState<string>('ans-3');
   const [showTwoStepSplit, setShowTwoStepSplit] = useState(false);
 
-  // Stage 3: Friendly Thousands Concept lesson (0..2)
   const [roundStep, setRoundStep] = useState(0);
 
-  // Stage 4: Q3 Interactive Closest Sum Picker (a..d)
   const [q3Idx, setQ3Idx] = useState(0);
   const [q3Picks, setQ3Picks] = useState<Record<string, [number | null, number | null]>>({});
   const [q3CheckedMap, setQ3CheckedMap] = useState<Record<string, boolean>>({});
   const [q3ActiveSlot, setQ3ActiveSlot] = useState<0 | 1>(0);
   const [showFriendlyTags, setShowFriendlyTags] = useState(true);
 
-  // Unified Ref-backed Drag & Drop (Handles both Stage 2 Digits & Stage 4 Q3 Number Cards!)
   interface DragPayload {
     kind: 'digit' | 'q3card';
     val: number;
-    origin: string; // 'tray' | slotKey | 'q3-0' | 'q3-1'
+    origin: string;
     originIdx?: number;
     x: number;
     y: number;
@@ -370,26 +479,26 @@ export const Page7: React.FC = () => {
   }
   const [dragItem, setDragItem] = useState<DragPayload | null>(null);
   const dragRef = useRef<DragPayload | null>(null);
-  const suppressTapUntilRef = useRef<number>(0);
 
   const q2SlotRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const q3SlotRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Q2 Derived state
+  const goToStage = (nextStage: number) => {
+    setStage(nextStage);
+    if (nextStage === 4) setQ3Idx(0);
+    setVisitedSlides((prev) => (prev.includes(nextStage + 1) ? prev : [...prev, nextStage + 1]));
+  };
+
   const q2Exp = [3, 9, 1, 5];
   const getQ2Arr = (key: string): number[] => q2Slots[key] ?? [];
   const evalQ2 = (arr: number[]): number | null => (arr.length > 0 ? Number(arr.join('')) : null);
-  const q2AllRight =
-    q2Checked && q2Exp.every((d, col) => evalQ2(getQ2Arr(`ans-${col}`)) === d);
+  const q2AllRight = q2Checked && q2Exp.every((d, col) => evalQ2(getQ2Arr(`ans-${col}`)) === d);
   const q2AnyAns = [0, 1, 2, 3].some((c) => getQ2Arr(`ans-${c}`).length > 0);
-  const q2HasAny = Object.values(q2Slots).some((a) => a.length > 0) || q2Checked;
 
-  // Q3 Derived state
   const curTarget = Q3_TARGETS[q3Idx];
   const curPair = q3Picks[curTarget.id] ?? [null, null];
   const isQ3Checked = Boolean(q3CheckedMap[curTarget.id]);
-  const pairSum =
-    curPair[0] !== null && curPair[1] !== null ? curPair[0] + curPair[1] : null;
+  const pairSum = curPair[0] !== null && curPair[1] !== null ? curPair[0] + curPair[1] : null;
   const isPairBest = (pair: [number | null, number | null], targetObj: ClosestTarget): boolean => {
     if (pair[0] === null || pair[1] === null) return false;
     return Math.abs(pair[0] + pair[1] - targetObj.target) === Math.abs(targetObj.bestSum - targetObj.target);
@@ -400,20 +509,6 @@ export const Page7: React.FC = () => {
   );
 
   useEffect(() => {
-    setTypedChars(0);
-    const id = window.setInterval(() => {
-      setTypedChars((c) => {
-        if (c >= heroTitle.length) {
-          window.clearInterval(id);
-          return c;
-        }
-        return c + 1;
-      });
-    }, 26);
-    return () => window.clearInterval(id);
-  }, [heroTitle]);
-
-  useEffect(() => {
     setShowClue(false);
     setShowAnswer(false);
     setQ3ActiveSlot(0);
@@ -422,48 +517,11 @@ export const Page7: React.FC = () => {
   }, [stage, q3Idx]);
 
   useEffect(() => {
-    stopTimer();
-    if (stage <= 1) {
-      setMascotVisible(false);
-      return;
-    }
-    setMascotVisible(true);
-    if (stage === 2) {
-      setMascot(
-        q2AllRight ? 'dance' : 'curious',
-        q2AllRight
-          ? tr('Awesome! Total road trip distance = 3,915 km!', 'शानदार! पूरी यात्रा की दूरी = 3,915 किमी!', 'અદ્ભુત! કુલ મુસાફરી = 3,915 કિમી!')
-          : tr('Add from right to left (or try "2 Easy Pairs" + Yellow Calculator), then Check!', 'दाएँ से बाएँ जोड़ें (या कैलकुलेटर से मदद लें), फिर Check दबाएँ!', 'જમણેથી ડાબે ઉમેરો (અથવા કેલ્ક્યુલેટર વાપરો), પછી Check દબાવો!')
-      );
-    } else if (stage === 3) {
-      setMascot(
-        roundStep === 2 ? 'dance' : 'happy',
-        tr('Round numbers to Friendly Thousands first — then estimating is super quick!', 'पहले संख्याओं को आसान हज़ारों (जैसे 5,000) में सोचो — अंदाज़ा लगाना एकदम आसान है!', 'પહેલાં સંખ્યાને સરળ હજાર (જેમ કે 5,000) માં વિચારો — અંદાજ સરળ બની જશે!')
-      );
-    } else if (stage === 4) {
-      if (isQ3Checked) {
-        setMascot(
-          curQ3Right ? 'dance' : 'thinking',
-          curQ3Right
-            ? tr(`Spot on! ${curPair[0]!.toLocaleString()} + ${curPair[1]!.toLocaleString()} = ${pairSum!.toLocaleString()} is closest!`, `बिल्कुल सही! यह जोड़ी लक्ष्य के सबसे करीब है!`, `બિલકુલ સાચું! આ જોડી સૌથી નજીક છે!`)
-            : tr(`Your sum is ${pairSum!.toLocaleString()} (${Math.abs(pairSum! - curTarget.target).toLocaleString()} away). Try another pair!`, `आपका जोड़ ${pairSum!.toLocaleString()} आया — कोई और जोड़ी आज़माएँ!`, `તમારો સરવાળો ${pairSum!.toLocaleString()} આવ્યો — બીજી જોડી અજમાવો!`)
-        );
-      } else {
-        setMascot(
-          'curious',
-          tr('Pick 2 numbers using Friendly Thousands or test on the Calculator, then Check!', 'आसान हज़ार सोचकर 2 संख्याएँ चुनें, फिर Check Answer दबाएँ!', 'સરળ હજાર વિચારી 2 સંખ્યા મૂકો, પછી Check Answer દબાવો!')
-        );
-      }
-    }
-  }, [stage, q2AllRight, roundStep, isQ3Checked, curQ3Right, curPair, pairSum, curTarget.target, tr, setMascot, setMascotVisible, stopTimer]);
-
-  useEffect(() => {
     if (stage === 4 && (curQ3Right || allQ3Solved)) {
       markCompleted('page-7');
     }
   }, [stage, curQ3Right, allQ3Solved, markCompleted]);
 
-  // Q2 Digit slot mutations
   const appendQ2Digit = (slotKey: string, val: number) => {
     setQ2Checked(false);
     setQ2Slots((prev) => {
@@ -499,7 +557,6 @@ export const Page7: React.FC = () => {
     });
   };
 
-  // Q3 Card slot mutations
   const setQ3Slot = (taskId: string, slotIdx: 0 | 1, val: number | null) => {
     setQ3CheckedMap((p) => ({ ...p, [taskId]: false }));
     setQ3Picks((prev) => {
@@ -517,7 +574,6 @@ export const Page7: React.FC = () => {
   };
 
   const handlerRef = useRef({
-    stage,
     q2ActiveSlot,
     q3Id: curTarget.id,
     q3ActiveSlot,
@@ -527,7 +583,6 @@ export const Page7: React.FC = () => {
     setQ3Slot,
   });
   handlerRef.current = {
-    stage,
     q2ActiveSlot,
     q3Id: curTarget.id,
     q3ActiveSlot,
@@ -546,7 +601,6 @@ export const Page7: React.FC = () => {
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    suppressTapUntilRef.current = Date.now() + 700;
     const p: DragPayload = {
       kind,
       val,
@@ -588,7 +642,6 @@ export const Page7: React.FC = () => {
 
     const onMove = (e: PointerEvent) => {
       if (!dragRef.current) return;
-      suppressTapUntilRef.current = Date.now() + 500;
       const nextP: DragPayload = {
         ...dragRef.current,
         x: e.clientX,
@@ -600,7 +653,6 @@ export const Page7: React.FC = () => {
     };
 
     const onUp = (e: PointerEvent) => {
-      suppressTapUntilRef.current = Date.now() + 500;
       const d = dragRef.current;
       dragRef.current = null;
       setDragItem(null);
@@ -669,332 +721,347 @@ export const Page7: React.FC = () => {
   }, [isDragging]);
 
   const clueText =
-    stage === 2
-      ? tr('Break it into pairs: 1,600 + 590 = 2,190 and 670 + 1,055 = 1,725 → add 2,190 + 1,725!', 'आसान जोड़ियाँ बनाएँ: 1,600 + 590 = 2,190 और 670 + 1,055 = 1,725 → अब जोड़ें!', 'સરળ જોડી બનાવો: 1,600 + 590 = 2,190 અને 670 + 1,055 = 1,725!')
-      : stage === 3
-        ? tr('Round each number to nearest thousand (4,840 ≈ 5,000, 5,205 ≈ 5,000) to guess fast!', 'संख्याओं को करीब के हज़ार (जैसे 4,840 ≈ 5,000) में बदलकर जल्दी अंदाज़ा लगाएँ!', 'નજીકના હજારમાં ફેરવીને (4,840 ≈ 5,000) ઝડપથી અંદાજ લગાવો!')
-        : curTarget.hint;
+    stage === 1
+      ? tr('Follow all 4 stops from Delhi to Puri and note the kilometres for each leg.', 'दिल्ली से पुरी तक चारों पड़ावों की दूरी देखें।', 'દિલ્હીથી પુરી સુધીના ચારેય તબક્કાનું અંતર જુઓ.')
+      : stage === 2
+        ? tr('Break it into pairs: 1,600 + 590 = 2,190 and 670 + 1,055 = 1,725 → add 2,190 + 1,725!', 'आसान जोड़ियाँ बनाएँ: 1,600 + 590 = 2,190 और 670 + 1,055 = 1,725 → अब जोड़ें!', 'સરળ જોડી બનાવો: 1,600 + 590 = 2,190 અને 670 + 1,055 = 1,725!')
+        : stage === 3
+          ? tr('Round each number to nearest thousand (4,840 ≈ 5,000, 5,205 ≈ 5,000) to guess fast!', 'संख्याओं को करीब के हज़ार (जैसे 4,840 ≈ 5,000) में बदलकर जल्दी अंदाज़ा लगाएँ!', 'નજીકના હજારમાં ફેરવીને (4,840 ≈ 5,000) ઝડપથી અંદાજ લગાવો!')
+          : curTarget.hint;
 
   const answerText =
-    stage === 2
+    stage === 1 || stage === 2
       ? '1,600 + 590 + 670 + 1,055 = 3,915 km'
       : stage === 3
         ? '4,840 + 5,205 = 10,045 ≈ 10,000'
         : `${curTarget.bestPair[0].toLocaleString()} + ${curTarget.bestPair[1].toLocaleString()} = ${curTarget.bestSum.toLocaleString()}`;
 
-  const next = () => {
-    if (stage < TOTAL_STEPS - 1) setStage((s) => s + 1);
+  const nextSlide = () => {
+    if (stage < TOTAL_SLIDES - 1) goToStage(stage + 1);
     else {
       markCompleted('page-7');
       nextTopic();
     }
   };
 
-  const back = () => {
-    if (stage > 0) setStage((s) => s - 1);
-    else prevTopic();
-  };
-
-  const handleSingleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    if (stage === 0) {
-      if (heroFactStep < 1) setHeroFactStep(1);
-      else next();
-      return;
-    }
-    if (stage === 1) {
-      if (tripStep < 4) setTripStep((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 3) {
-      if (roundStep < 2) setRoundStep((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 4) {
-      if (q3Idx < Q3_TARGETS.length - 1) setQ3Idx((i) => i + 1);
-      else next();
-      return;
-    }
-    next();
-  };
-
-  const handleDoubleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    if (stage === 0 && heroFactStep > 0) {
-      setHeroFactStep(0);
-      return;
-    }
-    if (stage === 1 && tripStep > 0) {
-      setTripStep((s) => s - 1);
-      return;
-    }
-    if (stage === 3 && roundStep > 0) {
-      setRoundStep((s) => s - 1);
-      return;
-    }
+  const backSlide = () => {
     if (stage === 4 && q3Idx > 0) {
       setQ3Idx((i) => i - 1);
       return;
     }
-    back();
+    if (stage > 0) goToStage(stage - 1);
+    else prevTopic();
   };
 
-  const rootTap = useDoubleTapHandler(handleSingleTap, handleDoubleTap);
-  const guardedRootTap = (e: React.MouseEvent) => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    rootTap(e);
+  const canCheckQ2 = stage === 2 && q2AnyAns && !q2Checked;
+  const canCheckQ3 = stage === 4 && curPair[0] !== null && curPair[1] !== null && !isQ3Checked;
+
+  const handleDockAction = () => {
+    if (stage === 1 && tripStep < 4) {
+      setTripStep((s) => s + 1);
+      return;
+    }
+    if (canCheckQ2) {
+      setQ2Checked(true);
+      return;
+    }
+    if (stage === 3 && roundStep < 2) {
+      setRoundStep((s) => s + 1);
+      return;
+    }
+    if (stage === 4) {
+      if (canCheckQ3) {
+        setQ3CheckedMap((p) => ({ ...p, [curTarget.id]: true }));
+        return;
+      }
+      if (q3Idx < Q3_TARGETS.length - 1) {
+        setQ3Idx((i) => i + 1);
+        return;
+      }
+    }
+    nextSlide();
   };
+
+  const handleReset = () => {
+    setShowClue(false);
+    setShowAnswer(false);
+    if (stage === 0) {
+      setTripStep(0);
+      setQ2Slots({});
+      setQ2Checked(false);
+      setRoundStep(0);
+      setQ3Picks({});
+      setQ3CheckedMap({});
+      setQ3Idx(0);
+      setVisitedSlides([1]);
+    } else if (stage === 1) {
+      setTripStep(0);
+    } else if (stage === 2) {
+      setQ2Checked(false);
+      setQ2Slots({});
+      setQ2ActiveSlot('ans-3');
+    } else if (stage === 3) {
+      setRoundStep(0);
+    } else if (stage === 4) {
+      setQ3CheckedMap((p) => ({ ...p, [curTarget.id]: false }));
+      setQ3Picks((p) => ({ ...p, [curTarget.id]: [null, null] }));
+      setQ3ActiveSlot(0);
+    }
+  };
+
+  const partLabel =
+    stage === 0
+      ? 'Intro'
+      : stage === 1
+        ? 'Route Map'
+        : stage === 2
+          ? 'Q2 Sum'
+          : stage === 3
+            ? 'Rounding'
+            : `Q3 ${curTarget.tag}`;
+
+  const hasSubSteps =
+    (stage === 1 && tripStep < 4) ||
+    (stage === 3 && roundStep < 2) ||
+    (stage === 4 && q3Idx < Q3_TARGETS.length - 1);
+
+  const actionLabel =
+    stage === 0
+      ? tr('Start Activity', 'गतिविधि शुरू करें', 'પ્રવૃત્તિ શરૂ કરો')
+      : canCheckQ2 || canCheckQ3
+        ? tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')
+        : hasSubSteps
+          ? tr('Next Step', 'अगला कदम', 'આગળનું પગલું')
+          : stage === TOTAL_SLIDES - 1
+            ? tr('Next Page', 'अगला पृष्ठ', 'આગળનું પૃષ્ઠ')
+            : tr('Next Slide', 'अगली स्लाइड', 'આગળની સ્લાઇડ');
+
+  const isSuccess =
+    (stage === 1 && tripStep === 4) ||
+    (stage === 2 && q2AllRight) ||
+    (stage === 3 && roundStep === 2) ||
+    (stage === 4 && curQ3Right);
+
+  const feedbackText =
+    stage === 0
+      ? tr('Tap Start Activity to trace Nazrana and her friends across India.', 'नज़रना और उनके दोस्तों की यात्रा देखने Start Activity दबाएँ।', 'નઝરાનાની મુસાફરી જોવા Start Activity દબાવો.')
+      : stage === 1
+        ? tripStep === 4
+          ? tr('All 4 road trip legs mapped: 1,600, 590, 670, and 1,055 km! Now find the total distance.', 'चारों पड़ाव पूरे: 1,600, 590, 670 और 1,055 किमी! अब कुल दूरी निकालें।', 'ચારેય તબક્કા પૂર્ણ: 1,600, 590, 670 અને 1,055 કિમી! હવે કુલ અંતર શોધો.')
+          : tr('Tap Next Step to reveal the next city along Nazrana’s route one by one.', 'एक-एक करके अगला पड़ाव देखने Next Step दबाएँ।', 'એક-એક કરીને આગળનું શહેર જોવા Next Step દબાવો.')
+        : stage === 2
+          ? q2AllRight
+            ? tr('Great job! Total distance from Delhi to Puri = 3,915 km.', 'बहुत बढ़िया! दिल्ली से पुरी की कुल दूरी = 3,915 किमी।', 'શાબાશ! દિલ્હીથી પુરીનું કુલ અંતર = 3,915 કિમી.')
+            : tr('Add right-to-left (or use the Calculator) and click Check Answer.', 'दाएँ से बाएँ जोड़ें और Check Answer दबाएँ।', 'જમણેથી ડાબે ઉમેરી Check Answer દબાવો.')
+          : stage === 3
+            ? tr('Friendly thousands let us estimate closest sums in seconds!', 'आसान हज़ार से करीब का जोड़ तुरंत अंदाज़ा लगाया जा सकता है!', 'સરળ હજારથી નજીકનો સરવાળો તરત અંદાજી શકાય છે!')
+            : curQ3Right
+              ? tr(`Spot on! ${curPair[0]!.toLocaleString()} + ${curPair[1]!.toLocaleString()} = ${pairSum!.toLocaleString()} is closest to ${curTarget.target.toLocaleString()}.`, `सही! यह जोड़ी ${curTarget.target.toLocaleString()} के सबसे करीब है।`, `સાચું! આ જોડી ${curTarget.target.toLocaleString()} ની સૌથી નજીક છે.`)
+              : isQ3Checked && pairSum !== null
+                ? tr(`Your sum is ${pairSum.toLocaleString()} (${Math.abs(pairSum - curTarget.target).toLocaleString()} away). Try another pair!`, `आपका जोड़ ${pairSum.toLocaleString()} है — कोई और जोड़ी आज़माएँ!`, `તમારો સરવાળો ${pairSum.toLocaleString()} છે — બીજી જોડી અજમાવો!`)
+                : tr('Drag or tap 2 numbers closest to the target, then click Check Answer.', 'लक्ष्य के सबसे करीब की 2 संख्याएँ चुनें, फिर Check Answer दबाएँ।', 'લક્ષ્યની નજીકની 2 સંખ્યા પસંદ કરી Check Answer દબાવો.');
 
   return (
-    <div
-      onClick={guardedRootTap}
-      className={`w-full h-full flex flex-col justify-between relative select-none overflow-y-auto overflow-x-hidden custom-scrollbar cursor-pointer ${
-        stage === 0 ? '' : 'px-5 sm:px-10 lg:px-14 py-4'
-      }`}
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`p7-s${stage}`}
-          {...FADE}
-          className={
-            stage === 0
-              ? 'w-full h-full relative flex flex-col justify-between'
-              : 'w-full max-w-[1440px] mx-auto flex-1 flex flex-col justify-between gap-4'
-          }
-        >
-          <div className={stage === 0 ? 'relative z-20 px-5 sm:px-10 lg:px-14 pt-4' : ''}>
-            <StageTopBar
-              totalSteps={TOTAL_STEPS}
-              stage={stage}
-              onBack={handleDoubleTap}
-              onNext={handleSingleTap}
-              showClue={showClue}
-              setShowClue={setShowClue}
-              showAnswer={showAnswer}
-              setShowAnswer={setShowAnswer}
-              clueText={clueText}
-              answerText={answerText}
-              hideHelpers={stage <= 1}
+    <LessonStage>
+      <LessonTopBar
+        sectionLabel="Let Us Solve"
+        partLabel={partLabel}
+        subtitle="Book p. 48"
+        totalSlides={TOTAL_SLIDES}
+        currentSlide={stage + 1}
+        visitedSlides={visitedSlides}
+        onSelectSlide={(n) => goToStage(n - 1)}
+        showClue={showClue}
+        onToggleClue={() => setShowClue((c) => !c)}
+        showAnswer={showAnswer}
+        onToggleAnswer={() => setShowAnswer((a) => !a)}
+        onReset={handleReset}
+        clueText={clueText}
+        answerText={answerText}
+      />
+
+      {stage === 0 && (
+        <OpenIntroCanvas
+          mood="wave"
+          visual={
+            <img
+              src={`${import.meta.env.BASE_URL}images/roadtrip-india.jpg`}
+              alt="Great Indian road trip illustration"
+              className="w-76 h-52 object-cover rounded-2xl border border-white/80 shadow-md"
             />
-          </div>
+          }
+          headline={tr(
+            'The Great Indian Road Trip & Closest Sums',
+            'भारत की महान सड़क यात्रा और करीबी जोड़',
+            'મહાન ભારત રોડ ટ્રીપ અને નજીકના સરવાળા'
+          )}
+          body={tr(
+            'Starting from Delhi, Nazrana and her friends travel by road through Mumbai, Goa, and Hyderabad all the way to Puri! Let us trace their route step by step and practice closest sums.',
+            'दिल्ली से शुरू करके नज़रना और उनके दोस्त मुंबई, गोवा और हैदराबाद होते हुए पुरी की यात्रा पर निकले! आइए एक-एक करके हर पड़ाव की दूरी देखें और करीबी जोड़ खोजें।',
+            'દિલ્હીથી શરૂ કરીને નઝરાના અને તેના મિત્રો મુંબઈ, ગોવા અને હૈદરાબાદ થઈ પુરી ગયા! ચાલો એક-એક તબક્કે રસ્તો જોઈએ અને નજીકનો સરવાળો શોધીએ.'
+          )}
+        />
+      )}
 
-          {/* STAGE 0: Scenic Indian Road Trip Hero Backdrop */}
-          {stage === 0 && (
-            <div className="absolute inset-0 z-10 flex flex-col justify-between overflow-hidden">
-              <img
-                src={`${import.meta.env.BASE_URL}images/roadtrip-india.jpg`}
-                alt="Great Indian road trip illustration"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/70 to-transparent" />
+      {stage === 1 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {tripStep === 0
+              ? tr(
+                  '2. The Great Indian Road Trip: Starting from Delhi, Nazrana and her friends head to Puri across 4 stops. Tap Next Step to reveal each leg.',
+                  '2. भारत की महान सड़क यात्रा: दिल्ली से शुरू करके नज़रना और दोस्त पुरी की ओर चलते हैं। हर पड़ाव की दूरी देखने Next Step दबाएँ।',
+                  '2. મહાન ભારત રોડ ટ્રીપ: દિલ્હીથી શરૂ કરી નઝરાના અને મિત્રો પુરી જાય છે. દરેક તબક્કો જોવા Next Step દબાવો.'
+                )
+              : tripStep < 4
+                ? tr(
+                    `Leg ${tripStep} of 4: ${ROAD_LEGS[tripStep - 1].from} → ${ROAD_LEGS[tripStep - 1].to} is ${ROAD_LEGS[tripStep - 1].km.toLocaleString()} km!`,
+                    `पड़ाव ${tripStep}/4: ${ROAD_LEGS[tripStep - 1].hi} = ${ROAD_LEGS[tripStep - 1].km.toLocaleString()} किमी!`,
+                    `તબક્કો ${tripStep}/4: ${ROAD_LEGS[tripStep - 1].gu} = ${ROAD_LEGS[tripStep - 1].km.toLocaleString()} કિમી!`
+                  )
+                : tr(
+                    '2. All 4 road trip legs revealed! What is the total distance travelled by Nazrana and her friends from Delhi to Puri?',
+                    '2. चारों पड़ाव पूरे हुए! नज़रना और उनके दोस्तों ने दिल्ली से पुरी तक कुल कितनी दूरी तय की?',
+                    '2. ચારેય તબક્કા ખુલ્યા! નઝરાના અને તેના મિત્રોએ દિલ્હીથી પુરી સુધી કુલ કેટલું અંતર કાપ્યું?'
+                  )}
+          </QuestionHeader>
 
-              <div className="relative z-10 flex-1 flex flex-col justify-center px-7 sm:px-14 lg:px-20 max-w-3xl gap-5 pt-10">
-                <span className="self-start px-4 py-1.5 rounded-full bg-rose-100/95 text-rose-800 text-sm font-extrabold">
-                  {tr('Q2 · The Great Indian Road Trip', 'प्र.2 · भारत की महान सड़क यात्रा', 'પ્ર.2 · મહાન ભારત રોડ ટ્રીપ')}
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-8 px-3">
+            <IndiaRoadTripMap tripStep={tripStep} />
+
+            <div className="flex-1 max-w-[520px] flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <StepDots total={5} current={tripStep} onSelect={setTripStep} />
+                <span className="text-sm font-semibold text-slate-600 tabular-nums">
+                  {tr(`Step ${tripStep} / 4`, `चरण ${tripStep} / 4`, `તબક્કો ${tripStep} / 4`)}
                 </span>
-
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                  {heroTitle.slice(0, typedChars)}
-                  <span className="inline-block w-1 h-9 sm:h-12 bg-rose-600 ml-1 align-middle animate-pulse" />
-                </h1>
-
-                {heroFactStep >= 1 && (
-                  <motion.p
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-lg sm:text-2xl font-bold text-slate-800 leading-snug"
-                  >
-                    {tr(
-                      'Nazrana & friends drove across India: Delhi → Mumbai → Goa → Hyderabad → Puri! Let’s trace their journey!',
-                      'नज़रना और उनके दोस्त दिल्ली → मुंबई → गोवा → हैदराबाद → पुरी घूमे! आओ उनकी कुल दूरी जोड़ें!',
-                      'નઝરાના અને તેના મિત્રો દિલ્હી → મુંબઈ → ગોવા → હૈદરાબાદ → પુરી ફર્યા! ચાલો કુલ અંતર ગણીએ!'
-                    )}
-                  </motion.p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* STAGE 1: Interactive 5-City India Route Map (Tap city by city!) */}
-          {stage === 1 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12 pb-6">
-              <div className="shrink-0">
-                <IndiaRoadTripMap tripStep={tripStep} />
               </div>
 
-              <div className="flex-1 max-w-xl flex flex-col gap-4">
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
-                  {tr('Follow Nazrana’s 4 Road Trip Stops!', 'नज़रना की यात्रा के 4 पड़ाव देखें!', 'નઝરાનાની મુસાફરીના 4 તબક્કા જુઓ!')}
-                </h2>
+              <button
+                type="button"
+                onClick={() => setTripStep(0)}
+                className="w-full px-4 py-3 rounded-2xl border bg-blue-50/90 border-blue-200 text-blue-950 font-bold text-base flex items-center justify-between cursor-pointer hover:bg-blue-100/70 transition-colors"
+              >
+                <span>{tr('Start Point: Delhi', 'शुरुआत: दिल्ली', 'શરૂઆત: દિલ્હી')}</span>
+                <span className="text-sm font-semibold text-blue-700 tabular-nums">0 km</span>
+              </button>
 
-                <div className="space-y-2.5">
-                  {ROAD_LEGS.map((leg, idx) => {
-                    const active = tripStep >= idx + 1;
+              <div className="space-y-2.5">
+                {ROAD_LEGS.map((leg, idx) => {
+                  const revealed = tripStep >= idx + 1;
+                  if (!revealed) {
                     return (
-                      <motion.div
+                      <button
                         key={leg.from}
-                        animate={{ opacity: active ? 1 : 0.35, scale: active ? 1 : 0.98 }}
-                        className={`px-4 py-3 rounded-2xl border-2 flex items-center justify-between gap-3 ${
-                          tripStep === idx + 1
-                            ? 'bg-rose-50 border-rose-400 text-rose-950 shadow-xs'
-                            : active
-                              ? 'bg-white border-emerald-300 text-slate-900'
-                              : 'bg-slate-50 border-slate-200 text-slate-400'
-                        }`}
+                        type="button"
+                        onClick={() => setTripStep(idx + 1)}
+                        className="w-full px-4 py-3 rounded-2xl border border-dashed border-slate-300 bg-white/60 hover:bg-white hover:border-blue-300 flex items-center justify-between gap-3 text-slate-500 cursor-pointer transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 font-extrabold text-base sm:text-lg">
-                          <MapPin size={18} className={active ? 'text-rose-600' : 'text-slate-400'} />
-                          <span>{lang === 'hi' ? leg.hi : lang === 'gu' ? leg.gu : `${leg.from} → ${leg.to}`}</span>
+                        <div className="flex items-center gap-2.5 font-semibold text-base">
+                          <MapPin size={18} className="text-slate-400" />
+                          <span>{tr(`Leg ${idx + 1}: ${leg.from} → ${leg.to}`, `पड़ाव ${idx + 1}: ${leg.hi}`, `તબક્કો ${idx + 1}: ${leg.gu}`)}</span>
                         </div>
-                        <span className="px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 font-black text-sm sm:text-base tabular-nums">
-                          {leg.km.toLocaleString()} km
+                        <span className="px-3.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold text-sm tabular-nums">
+                          {tr('Tap to reveal', 'देखने टैप करें', 'જોવા ટેપ કરો')}
                         </span>
-                      </motion.div>
+                      </button>
                     );
-                  })}
-                </div>
+                  }
+                  return (
+                    <motion.button
+                      key={leg.from}
+                      type="button"
+                      onClick={() => setTripStep(idx + 1)}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`w-full px-4 py-3 rounded-2xl border-2 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                        tripStep === idx + 1
+                          ? 'bg-rose-50 border-rose-400 text-rose-950'
+                          : 'bg-white border-emerald-300 text-slate-900 hover:bg-emerald-50/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 font-bold text-lg">
+                        <MapPin size={18} className="text-rose-600 shrink-0" />
+                        <span>{lang === 'hi' ? leg.hi : lang === 'gu' ? leg.gu : `${leg.from} → ${leg.to}`}</span>
+                      </div>
+                      <span className="px-4 py-1 rounded-full bg-blue-100 text-blue-900 font-bold text-base tabular-nums shrink-0">
+                        {leg.km.toLocaleString()} km
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
-            </div>
-          )}
 
-          {/* STAGE 2: Interactive Q2 Total Distance (1,600 + 590 + 670 + 1,055) + 0..9 Drag Tray + Reset + Check + Cartoon Calculator */}
-          {stage === 2 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 pb-6">
-              <div data-no-tap="true" className="flex-1 flex flex-col items-center lg:items-start gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-rose-100 text-rose-800 text-sm font-extrabold">
-                    {tr('Find Total Distance · Q2', 'कुल दूरी निकालें · प्र.2', 'કુલ અંતર શોધો · પ્ર.2')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowTwoStepSplit((s) => !s)}
-                    className={`px-3.5 py-1 rounded-full text-xs font-extrabold border cursor-pointer transition ${
-                      showTwoStepSplit
-                        ? 'bg-amber-100 border-amber-400 text-amber-950'
-                        : 'bg-white border-slate-300 text-slate-700 hover:bg-amber-50'
-                    }`}
-                  >
-                    {showTwoStepSplit
-                      ? tr('Hide 2-Pair Helper', 'मदद छिपाएँ', 'મદદ છુપાવો')
-                      : tr('Break into 2 Easy Sums', '2 आसान भागों में तोड़ें', '2 સરળ ભાગમાં વહેંચો')}
-                  </button>
+              {tripStep === 4 && (
+                <div className="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 font-bold text-base tabular-nums">
+                  {tr('Ready for the question: Total Distance = 1,600 + 590 + 670 + 1,055 = ? km', 'सवाल: कुल दूरी = 1,600 + 590 + 670 + 1,055 = ? किमी', 'પ્રશ્ન: કુલ અંતર = 1,600 + 590 + 670 + 1,055 = ? કિમી')}
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
-                <h2 className="text-xl sm:text-3xl font-black text-slate-900 tabular-nums">
-                  1,600 + 590 + 670 + 1,055 = ? km
-                </h2>
+      {stage === 2 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {tr(
+              'Find the total distance covered by Nazrana and her friends: 1,600 + 590 + 670 + 1,055 km.',
+              'नज़रना और उनके दोस्तों द्वारा तय की गई कुल दूरी निकालें: 1,600 + 590 + 670 + 1,055 किमी।',
+              'નઝરાના અને તેના મિત્રોએ કાપેલું કુલ અંતર શોધો: 1,600 + 590 + 670 + 1,055 કિમી.'
+            )}
+          </QuestionHeader>
 
+          <div className="flex-1 min-h-0 flex items-center justify-between gap-8 px-4">
+            <div className="flex-1 flex flex-col gap-2.5">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowTwoStepSplit((s) => !s)}
+                  className={`px-4 py-1.5 rounded-full text-sm font-semibold border cursor-pointer transition-colors ${
+                    showTwoStepSplit
+                      ? 'bg-amber-100 border-amber-400 text-amber-950'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-amber-50'
+                  }`}
+                >
+                  {showTwoStepSplit
+                    ? tr('Hide 2-Pair Helper', 'मदद छिपाएँ', 'મદદ છુપાવો')
+                    : tr('Break into 2 Easy Sums', '2 आसान भागों में तोड़ें', '2 સરળ ભાગમાં વહેંચો')}
+                </button>
                 {showTwoStepSplit && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="px-4 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-extrabold tabular-nums"
-                  >
-                    {tr(
-                      'Easy pairs: (1,600 + 590) = 2,190  &  (670 + 1,055) = 1,725 → Add 2,190 + 1,725 on Calculator!',
-                      'आसान जोड़ियाँ: (1,600 + 590) = 2,190  और  (670 + 1,055) = 1,725 → कैलकुलेटर में 2,190 + 1,725 जोड़ें!',
-                      'સરળ જોડી: (1,600 + 590) = 2,190  અને  (670 + 1,055) = 1,725 → બંને ઉમેરો!'
-                    )}
-                  </motion.div>
+                  <span className="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm font-semibold tabular-nums">
+                    (1,600 + 590) = 2,190 &amp; (670 + 1,055) = 1,725
+                  </span>
                 )}
+              </div>
 
-                {/* 4-Row Right-Wall Aligned Lavender Addition Grid */}
-                <div className="flex items-center">
-                  <span className="text-4xl font-black text-slate-800 mr-2.5 mt-16">+</span>
-                  <div className="relative bg-[#E9DCE8] border-[2.5px] border-slate-800 shadow-md rounded-md overflow-hidden">
-                    <div className="grid grid-cols-4 w-[264px] sm:w-[292px] text-center">
-                      {/* Carry Ovals */}
-                      {[0, 1, 2, 3].map((col) => {
-                        const sKey = `carry-${col}`;
-                        const arr = getQ2Arr(sKey);
-                        const isHover = dragItem?.hover === sKey;
-                        const isAct = q2ActiveSlot === sKey && arr.length === 0;
-                        return (
-                          <div
-                            key={sKey}
-                            className={`${col < 3 ? 'border-r' : ''} border-b-2 border-slate-700 py-2 px-1 flex items-center justify-center`}
-                          >
-                            {col < 3 ? (
-                              <div
-                                ref={(el) => {
-                                  q2SlotRefs.current[sKey] = el;
-                                }}
-                                onPointerDown={() => setQ2ActiveSlot(sKey)}
-                                style={{ touchAction: 'none' }}
-                                className={`w-12 h-8 rounded-full border-2 flex items-center justify-center gap-0.5 cursor-pointer transition ${
-                                  isHover
-                                    ? 'border-indigo-600 bg-indigo-100 ring-2 ring-indigo-300 scale-105'
-                                    : isAct
-                                      ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-200'
-                                      : 'border-fuchsia-600 bg-white/80'
-                                }`}
-                              >
-                                {arr.map((digit, dIdx) => (
-                                  <button
-                                    key={dIdx}
-                                    type="button"
-                                    onPointerDown={(e) => startDrag('digit', digit, sKey, e, dIdx)}
-                                    style={{ touchAction: 'none' }}
-                                    className="min-w-[20px] h-6 px-1 rounded-full bg-fuchsia-100 hover:bg-rose-100 text-sm font-black text-slate-900 flex items-center justify-center cursor-grab"
-                                  >
-                                    {digit}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="h-8" />
-                            )}
-                          </div>
-                        );
-                      })}
-
-                      {/* 4 Distances padded right */}
-                      {[1600, 590, 670, 1055].map((num, rIdx) =>
-                        toPaddedDigits(num, 4).map((d, col) => (
-                          <div
-                            key={`r${rIdx}-${col}`}
-                            className={`${col < 3 ? 'border-r' : ''} border-slate-500/40 ${
-                              rIdx === 3 ? 'border-b-[2.5px] border-slate-800' : ''
-                            } h-10 flex items-center justify-center text-2xl font-bold text-slate-900`}
-                          >
-                            {d ?? ''}
-                          </div>
-                        ))
-                      )}
-
-                      {/* Answer Slots */}
-                      {q2Exp.map((expD, col) => {
-                        const sKey = `ans-${col}`;
-                        const arr = getQ2Arr(sKey);
-                        const isColOk = evalQ2(arr) === expD;
-                        const isHover = dragItem?.hover === sKey;
-                        const cls = isHover
-                          ? 'bg-indigo-100 border-indigo-600 ring-2 ring-indigo-200 scale-105'
-                          : arr.length === 0
-                            ? q2ActiveSlot === sKey
-                              ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-200'
-                              : 'bg-white/90 border-slate-400'
-                            : q2Checked
-                              ? isColOk
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                                : 'bg-rose-50 border-rose-500 text-rose-700'
-                              : q2ActiveSlot === sKey
-                                ? 'bg-sky-50 border-indigo-500 ring-2 ring-indigo-100'
-                                : 'bg-sky-50 border-sky-500';
-                        return (
-                          <div
-                            key={sKey}
-                            className={`${col < 3 ? 'border-r' : ''} border-slate-500/40 border-b-[5px] border-double border-slate-800 h-14 flex items-center justify-center p-1`}
-                          >
+              <div className="flex items-center">
+                <span className="text-4xl font-bold text-slate-800 mr-2.5 mt-12">+</span>
+                <div className="bg-[#E9DCE8] border-[2.5px] border-slate-800 shadow-md rounded-md overflow-hidden tabular-nums">
+                  <div className="grid grid-cols-4 w-[264px] text-center">
+                    {[0, 1, 2, 3].map((col) => {
+                      const sKey = `carry-${col}`;
+                      const arr = getQ2Arr(sKey);
+                      const isHover = dragItem?.hover === sKey;
+                      const isAct = q2ActiveSlot === sKey && arr.length === 0;
+                      return (
+                        <div
+                          key={sKey}
+                          className={`${col < 3 ? 'border-r' : ''} border-b-2 border-slate-700 py-1.5 px-1 flex items-center justify-center`}
+                        >
+                          {col < 3 ? (
                             <div
                               ref={(el) => {
                                 q2SlotRefs.current[sKey] = el;
                               }}
                               onPointerDown={() => setQ2ActiveSlot(sKey)}
                               style={{ touchAction: 'none' }}
-                              className={`w-full h-10 rounded border-2 px-0.5 flex items-center justify-center gap-0.5 cursor-pointer transition ${cls}`}
+                              className={`w-11 h-7 rounded-full border-2 flex items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                                isHover
+                                  ? 'border-blue-600 bg-blue-100 ring-2 ring-blue-300'
+                                  : isAct
+                                    ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+                                    : 'border-fuchsia-600 bg-white/80'
+                              }`}
                             >
                               {arr.map((digit, dIdx) => (
                                 <button
@@ -1002,342 +1069,315 @@ export const Page7: React.FC = () => {
                                   type="button"
                                   onPointerDown={(e) => startDrag('digit', digit, sKey, e, dIdx)}
                                   style={{ touchAction: 'none' }}
-                                  className={`rounded-md font-black flex items-center justify-center cursor-grab active:cursor-grabbing ${
-                                    arr.length === 2 ? 'w-5 h-7 text-sm bg-white border border-slate-300' : 'w-8 h-8 text-xl bg-white/85'
-                                  } hover:bg-rose-50`}
+                                  className="min-w-[18px] h-5 px-1 rounded-full bg-fuchsia-100 hover:bg-rose-100 text-xs font-bold text-slate-900 flex items-center justify-center cursor-grab"
                                 >
                                   {digit}
                                 </button>
                               ))}
                             </div>
+                          ) : (
+                            <div className="h-7" />
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {[1600, 590, 670, 1055].map((num, rIdx) =>
+                      toPaddedDigits(num, 4).map((d, col) => (
+                        <div
+                          key={`r${rIdx}-${col}`}
+                          className={`${col < 3 ? 'border-r' : ''} border-slate-500/40 ${
+                            rIdx === 3 ? 'border-b-[2.5px] border-slate-800' : ''
+                          } h-8.5 flex items-center justify-center text-xl font-bold text-slate-900`}
+                        >
+                          {d ?? ''}
+                        </div>
+                      ))
+                    )}
+
+                    {q2Exp.map((expD, col) => {
+                      const sKey = `ans-${col}`;
+                      const arr = getQ2Arr(sKey);
+                      const isColOk = evalQ2(arr) === expD;
+                      const isHover = dragItem?.hover === sKey;
+                      const cls = isHover
+                        ? 'bg-blue-100 border-blue-600 ring-2 ring-blue-200'
+                        : arr.length === 0
+                          ? q2ActiveSlot === sKey
+                            ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-200'
+                            : 'bg-white/90 border-slate-400'
+                          : q2Checked
+                            ? isColOk
+                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                              : 'bg-rose-50 border-rose-500 text-rose-700'
+                            : q2ActiveSlot === sKey
+                              ? 'bg-sky-50 border-blue-500 ring-2 ring-blue-100'
+                              : 'bg-sky-50 border-sky-500';
+                      return (
+                        <div
+                          key={sKey}
+                          className={`${col < 3 ? 'border-r' : ''} border-slate-500/40 border-b-[5px] border-double border-slate-800 h-12 flex items-center justify-center p-1`}
+                        >
+                          <div
+                            ref={(el) => {
+                              q2SlotRefs.current[sKey] = el;
+                            }}
+                            onPointerDown={() => setQ2ActiveSlot(sKey)}
+                            style={{ touchAction: 'none' }}
+                            className={`w-full h-9 rounded border-2 px-0.5 flex items-center justify-center gap-0.5 cursor-pointer transition-colors ${cls}`}
+                          >
+                            {arr.map((digit, dIdx) => (
+                              <button
+                                key={dIdx}
+                                type="button"
+                                onPointerDown={(e) => startDrag('digit', digit, sKey, e, dIdx)}
+                                style={{ touchAction: 'none' }}
+                                className={`rounded font-bold flex items-center justify-center cursor-grab ${
+                                  arr.length === 2 ? 'w-5 h-7 text-xs bg-white border border-slate-300' : 'w-7 h-7 text-lg bg-white/85'
+                                } hover:bg-rose-50`}
+                              >
+                                {digit}
+                              </button>
+                            ))}
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
+              </div>
 
-                {/* 0..9 Digit Tray */}
-                <div className="flex flex-wrap justify-center lg:justify-start gap-2 p-3 rounded-3xl bg-slate-100/90 border border-slate-200 max-w-md">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-wrap gap-1.5 p-2 rounded-2xl bg-white/80 border border-slate-200">
                   {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
                     <button
                       key={d}
                       type="button"
                       onPointerDown={(e) => startDrag('digit', d, 'tray', e)}
                       style={{ touchAction: 'none' }}
-                      className="w-10 h-10 rounded-xl bg-white border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-black text-indigo-900 shadow-xs cursor-grab active:cursor-grabbing transition"
+                      className="w-10 h-10 rounded-xl bg-white border-2 border-blue-200 hover:border-blue-500 hover:bg-blue-50 text-lg font-bold text-blue-900 cursor-grab active:cursor-grabbing tabular-nums transition-colors"
                     >
                       {d}
                     </button>
                   ))}
                 </div>
-
-                {/* Check + Reset + Next */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {q2AnyAns && !q2AllRight && (
-                    <button
-                      type="button"
-                      onClick={() => setQ2Checked(true)}
-                      className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      <Check size={18} /> {tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')}
-                    </button>
-                  )}
-
-                  {q2HasAny && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        suppressTapUntilRef.current = Date.now() + 300;
-                        setQ2Checked(false);
-                        setQ2Slots({});
-                        setQ2ActiveSlot('ans-3');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-rose-50 border-2 border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-sm font-extrabold cursor-pointer transition"
-                    >
-                      <RotateCcw size={15} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                    </button>
-                  )}
-
-                  {q2AllRight && (
-                    <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-base tabular-nums">
-                        <Sparkles size={16} /> 3,915 km!
-                      </span>
-                      <button
-                        type="button"
-                        onClick={next}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                      >
-                        {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                      </button>
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center">
-                <CartoonCalculator />
               </div>
             </div>
-          )}
 
-          {/* STAGE 3: Q3 Concept Intro ("Friendly Thousands" Rounding Trick) */}
-          {stage === 3 && (
-            <div className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-7 pb-8 text-center">
-              <div className="space-y-2 max-w-3xl">
-                <span className="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-900 text-sm font-extrabold">
-                  {tr('Q3 · Closest Sum Trick', 'प्र.3 · सबसे करीबी जोड़ की आसान ट्रिक', 'પ્ર.3 · સૌથી નજીકના સરવાળાની ટ્રિક')}
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
-                  {roundStep === 0
-                    ? tr('First, turn each big number into a "Friendly Thousand"!', 'सबसे पहले हर बड़ी संख्या को आसान हज़ार में बदलो!', 'સૌથી પહેલાં દરેક મોટી સંખ્યાને સરળ હજારમાં ફેરવો!')
-                    : tr('Now guess 10,000 in 2 seconds: 5,000 + 5,000 = 10,000!', 'अब 2 सेकंड में 10,000 का अंदाज़ा लगाओ: 5,000 + 5,000 = 10,000!', 'હવે 2 સેકન્ડમાં 10,000 નો અંદાજ: 5,000 + 5,000 = 10,000!')}
-                </h2>
+            <CartoonCalculator />
+          </div>
+        </div>
+      )}
+
+      {stage === 3 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {roundStep === 0
+              ? tr('First, round each large number to a Friendly Thousand to estimate sums quickly!', 'अंदाज़ा लगाने के लिए हर बड़ी संख्या को आसान हज़ार में सोचें!', 'ઝડપી અંદાજ માટે દરેક મોટી સંખ્યાને સરળ હજારમાં ફેરવો!')
+              : tr('For 10,000: 5,000 + 5,000 = 10,000 → 4,840 + 5,205 = 10,045!', '10,000 के लिए: 5,000 + 5,000 = 10,000 → 4,840 + 5,205 = 10,045!', '10,000 માટે: 5,000 + 5,000 = 10,000 → 4,840 + 5,205 = 10,045!')}
+          </QuestionHeader>
+
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-7 px-6">
+            <StepDots total={3} current={roundStep} onSelect={setRoundStep} />
+
+            <div className="flex flex-wrap justify-center gap-4">
+              {Q3_NUMS.map((n, idx) => {
+                const highlightEx = roundStep >= 1 && idx <= 1;
+                return (
+                  <div
+                    key={n.val}
+                    className={`px-6 py-4 rounded-2xl border-2 flex flex-col items-center gap-1.5 transition-colors ${
+                      highlightEx
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-100'
+                        : 'bg-white border-slate-300 text-slate-900'
+                    }`}
+                  >
+                    <span className="text-3xl font-bold tabular-nums">{n.val.toLocaleString()}</span>
+                    {roundStep >= 1 && (
+                      <span className="px-3.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-base font-semibold tabular-nums">
+                        {n.friendly}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {roundStep >= 2 && (
+              <div className="px-6 py-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 text-xl font-bold tabular-nums">
+                4,840 + 5,205 = 10,045 → {tr('Just 45 away from 10,000!', '10,000 से सिर्फ़ 45 दूर!', '10,000 થી માત્ર 45 દૂર!')} ✓
               </div>
+            )}
+          </div>
+        </div>
+      )}
 
-              <div className="flex flex-wrap justify-center gap-4">
-                {Q3_NUMS.map((n, idx) => {
-                  const highlightEx = roundStep >= 1 && idx <= 1;
+      {stage === 4 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {tr(
+              `3. Which two numbers from 5,205, 6,220, 7,095, 8,455, and 4,840 have a sum closest to ${curTarget.target.toLocaleString()}?`,
+              `3. 5,205, 6,220, 7,095, 8,455 और 4,840 में से किन दो संख्याओं का जोड़ ${curTarget.target.toLocaleString()} के सबसे करीब है?`,
+              `3. 5,205, 6,220, 7,095, 8,455 અને 4,840 માંથી કઈ બે સંખ્યાનો સરવાળો ${curTarget.target.toLocaleString()} ની સૌથી નજીક છે?`
+            )}
+          </QuestionHeader>
+
+          <div className="flex items-center justify-center gap-2 pt-0.5">
+            <StepDots total={Q3_TARGETS.length} current={q3Idx} onSelect={setQ3Idx} />
+            <div className="flex items-center gap-1 ml-3">
+              {Q3_TARGETS.map((t, idx) => {
+                const solved = q3CheckedMap[t.id] && isPairBest(q3Picks[t.id] ?? [null, null], t);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setQ3Idx(idx)}
+                    className={`px-3 py-1 rounded-full text-sm font-semibold border tabular-nums cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                      idx === q3Idx
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : solved
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {t.tag} {t.target.toLocaleString()} {solved && <Check size={13} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex items-center justify-between gap-8 px-4">
+            <div className="flex-1 flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {([0, 1] as const).map((slotIdx) => {
+                  const val = curPair[slotIdx];
+                  const sKey = `q3-${slotIdx}`;
+                  const isHover = dragItem?.hover === sKey;
+                  const cls = isHover
+                    ? 'bg-blue-100 border-blue-600 text-blue-800 ring-3 ring-blue-200'
+                    : val === null
+                      ? q3ActiveSlot === slotIdx
+                        ? 'bg-blue-50 border-blue-600 text-blue-500 ring-2 ring-blue-100'
+                        : 'bg-white border-dashed border-slate-400 text-slate-400'
+                      : isQ3Checked
+                        ? curQ3Right
+                          ? 'bg-emerald-50 border-emerald-500 text-emerald-800 cursor-grab'
+                          : 'bg-rose-50 border-rose-500 text-rose-800 cursor-grab'
+                        : 'bg-sky-50 border-sky-500 text-slate-900 cursor-grab';
+
                   return (
-                    <motion.div
-                      key={n.val}
-                      animate={{ scale: highlightEx ? 1.06 : 1 }}
-                      className={`px-5 py-4 rounded-3xl border-2 flex flex-col items-center gap-1.5 shadow-xs transition ${
-                        highlightEx
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-4 ring-emerald-100'
-                          : 'bg-white border-slate-300 text-slate-900'
-                      }`}
-                    >
-                      <span className="text-2xl sm:text-3xl font-black tabular-nums">{n.val.toLocaleString()}</span>
-                      {roundStep >= 1 && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="px-3 py-0.5 rounded-full bg-amber-100 text-amber-950 text-sm font-extrabold tabular-nums"
-                        >
-                          {n.friendly}
-                        </motion.span>
-                      )}
-                    </motion.div>
+                    <React.Fragment key={slotIdx}>
+                      <button
+                        ref={(el) => {
+                          q3SlotRefs.current[sKey] = el;
+                        }}
+                        type="button"
+                        onPointerDown={(e) => {
+                          if (val !== null) startDrag('q3card', val, sKey, e);
+                          else setQ3ActiveSlot(slotIdx);
+                        }}
+                        style={{ touchAction: 'none' }}
+                        className={`min-w-[130px] h-13 px-4 rounded-2xl border-2 text-2xl font-bold tabular-nums flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${cls}`}
+                      >
+                        <span>{val !== null ? val.toLocaleString() : '?'}</span>
+                        {isQ3Checked && val !== null && (curQ3Right ? <Check size={17} /> : <X size={17} />)}
+                      </button>
+                      {slotIdx === 0 && <span className="text-3xl font-bold text-slate-700">+</span>}
+                    </React.Fragment>
                   );
                 })}
+
+                {isQ3Checked && pairSum !== null && (
+                  <span
+                    className={`text-base font-bold tabular-nums px-4 py-2 rounded-2xl ${
+                      curQ3Right ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+                    }`}
+                  >
+                    = {pairSum.toLocaleString()} ({Math.abs(pairSum - curTarget.target).toLocaleString()} {tr('away', 'दूर', 'દૂર')})
+                  </span>
+                )}
               </div>
 
-              {roundStep >= 2 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="px-6 py-4 rounded-3xl bg-indigo-50 border-2 border-indigo-200 text-indigo-950 text-lg sm:text-xl font-black tabular-nums"
-                >
-                  4,840 + 5,205 = 10,045 → {tr('Just 45 away from 10,000!', '10,000 से सिर्फ़ 45 दूर!', '10,000 થી માત્ર 45 દૂર!')} ✓
-                </motion.div>
-              )}
-            </div>
-          )}
-
-          {/* STAGE 4: Q3 Interactive Closest Sum Picker (a..d) + Reset + Check + Cartoon Calculator */}
-          {stage === 4 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 pb-6">
-              <div data-no-tap="true" className="flex-1 flex flex-col items-center lg:items-start gap-4 w-full">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-extrabold">
-                    {tr(`Closest Sum · Q3 ${curTarget.tag}`, `सबसे करीबी जोड़ · प्र.3 ${curTarget.tag}`, `નજીકનો સરવાળો · પ્ર.3 ${curTarget.tag}`)}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-slate-600">
+                    {tr('Drag or tap any 2 numbers (tap placed card to remove):', 'कोई भी 2 संख्याएँ चुनें या खींचें:', 'કોઈ પણ 2 સંખ્યા મૂકો કે ખેંચો:')}
                   </span>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {Q3_TARGETS.map((t, idx) => {
-                      const solved = q3CheckedMap[t.id] && isPairBest(q3Picks[t.id] ?? [null, null], t);
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setQ3Idx(idx)}
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold border cursor-pointer inline-flex items-center gap-1 transition ${
-                            idx === q3Idx
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : solved
-                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                : 'bg-white border-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {t.tag} {t.target.toLocaleString()} {solved && <Check size={12} />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowFriendlyTags((s) => !s)}
+                    className="px-3.5 py-1 rounded-full text-sm font-semibold bg-amber-100 border border-amber-300 text-amber-950 cursor-pointer"
+                  >
+                    {showFriendlyTags ? tr('Hide ≈ Hints', '≈ मदद छिपाएँ', '≈ મદદ છુપાવો') : tr('Show ≈ Hints', '≈ मदद दिखाएँ', '≈ મદદ બતાવો')}
+                  </button>
                 </div>
 
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
-                  {tr('Pick 2 numbers closest to:', '2 संख्याएँ चुनें जिनका जोड़ सबसे करीब हो:', 'સૌથી નજીકનો સરવાળો આપતી 2 સંખ્યા પસંદ કરો:')}{' '}
-                  <span className="text-indigo-700 tabular-nums">{curTarget.target.toLocaleString()}</span>
-                </h2>
-
-                {/* Two Interactive Drop / Tap Slots */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {([0, 1] as const).map((slotIdx) => {
-                    const val = curPair[slotIdx];
-                    const sKey = `q3-${slotIdx}`;
-                    const isHover = dragItem?.hover === sKey;
-                    const cls = isHover
-                      ? 'bg-indigo-100 border-indigo-600 text-indigo-800 ring-4 ring-indigo-200 scale-105'
-                      : val === null
-                        ? q3ActiveSlot === slotIdx
-                          ? 'bg-indigo-50 border-indigo-600 text-indigo-500 ring-3 ring-indigo-100'
-                          : 'bg-white border-dashed border-slate-400 text-slate-400'
-                        : isQ3Checked
-                          ? curQ3Right
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800 cursor-grab'
-                            : 'bg-rose-50 border-rose-500 text-rose-800 cursor-grab'
-                          : 'bg-sky-50 border-sky-500 text-slate-900 cursor-grab';
-
-                    return (
-                      <React.Fragment key={slotIdx}>
-                        <button
-                          ref={(el) => {
-                            q3SlotRefs.current[sKey] = el;
-                          }}
-                          type="button"
-                          onPointerDown={(e) => {
-                            if (val !== null) startDrag('q3card', val, sKey, e);
-                            else setQ3ActiveSlot(slotIdx);
-                          }}
-                          style={{ touchAction: 'none' }}
-                          className={`min-w-[130px] h-14 px-5 rounded-2xl border-2 text-2xl font-black tabular-nums flex items-center justify-center gap-1.5 cursor-pointer transition ${cls}`}
+                <div className="flex flex-wrap gap-2.5 p-3.5 rounded-2xl bg-white/80 border border-slate-200">
+                  {Q3_NUMS.map((item) => {
+                    const alreadyPlaced = curPair[0] === item.val || curPair[1] === item.val;
+                    if (alreadyPlaced) {
+                      return (
+                        <span
+                          key={item.val}
+                          className="px-4 py-2 rounded-xl border-2 border-dashed border-slate-300 text-xl font-bold text-slate-300 tabular-nums"
                         >
-                          <span>{val !== null ? val.toLocaleString() : '?'}</span>
-                          {isQ3Checked && val !== null && (curQ3Right ? <Check size={17} /> : <X size={17} />)}
-                        </button>
-                        {slotIdx === 0 && <span className="text-3xl font-black text-slate-700">+</span>}
-                      </React.Fragment>
+                          {item.val.toLocaleString()}
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        key={item.val}
+                        type="button"
+                        onPointerDown={(e) => startDrag('q3card', item.val, 'tray', e)}
+                        style={{ touchAction: 'none' }}
+                        className="px-4 py-2 rounded-xl bg-white border-2 border-blue-200 hover:border-blue-500 hover:bg-blue-50 flex flex-col items-center cursor-grab active:cursor-grabbing transition-colors"
+                      >
+                        <span className="text-xl font-bold text-blue-900 tabular-nums">{item.val.toLocaleString()}</span>
+                        {showFriendlyTags && (
+                          <span className="text-sm font-semibold text-amber-700 tabular-nums">{item.friendly}</span>
+                        )}
+                      </button>
                     );
                   })}
-
-                  {isQ3Checked && pairSum !== null && (
-                    <span className={`text-xl font-black tabular-nums px-4 py-2 rounded-2xl ${
-                      curQ3Right ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
-                    }`}>
-                      = {pairSum.toLocaleString()} ({Math.abs(pairSum - curTarget.target).toLocaleString()} {tr('away', 'दूर', 'દૂર')})
-                    </span>
-                  )}
-                </div>
-
-                {/* 5 Number Card Tray with Optional Friendly Thousand Tags */}
-                <div className="space-y-2 w-full">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-500">
-                      {tr('Drag or tap any 2 numbers (tap placed card to remove):', 'कोई भी 2 संख्याएँ चुनें या खींचें:', 'કોઈ પણ 2 સંખ્યા મૂકો કે ખેંચો:')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowFriendlyTags((s) => !s)}
-                      className="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 border border-amber-300 text-amber-950 cursor-pointer"
-                    >
-                      {showFriendlyTags
-                        ? tr('Hide ≈ Hints', '≈ मदद छिपाएँ', '≈ મદદ છુપાવો')
-                        : tr('Show ≈ Hints', '≈ मदद दिखाएँ', '≈ મદદ બતાવો')}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2.5 p-4 rounded-3xl bg-slate-100/90 border border-slate-200">
-                    {Q3_NUMS.map((item) => {
-                      const alreadyPlaced = curPair[0] === item.val || curPair[1] === item.val;
-                      if (alreadyPlaced) {
-                        return (
-                          <span
-                            key={item.val}
-                            className="px-4 py-2.5 rounded-2xl border-2 border-dashed border-slate-300 text-xl font-black text-slate-300 tabular-nums"
-                          >
-                            {item.val.toLocaleString()}
-                          </span>
-                        );
-                      }
-                      return (
-                        <button
-                          key={item.val}
-                          type="button"
-                          onPointerDown={(e) => startDrag('q3card', item.val, 'tray', e)}
-                          style={{ touchAction: 'none' }}
-                          className="px-4 py-2 rounded-2xl bg-white border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 flex flex-col items-center cursor-grab active:cursor-grabbing shadow-xs transition"
-                        >
-                          <span className="text-xl font-black text-indigo-900 tabular-nums">{item.val.toLocaleString()}</span>
-                          {showFriendlyTags && (
-                            <span className="text-[11px] font-extrabold text-amber-700">{item.friendly}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Check + Reset + Next */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {curPair[0] !== null && curPair[1] !== null && !curQ3Right && (
-                    <button
-                      type="button"
-                      onClick={() => setQ3CheckedMap((p) => ({ ...p, [curTarget.id]: true }))}
-                      className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      <Check size={18} /> {tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')}
-                    </button>
-                  )}
-
-                  {(curPair[0] !== null || curPair[1] !== null || isQ3Checked) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        suppressTapUntilRef.current = Date.now() + 300;
-                        setQ3CheckedMap((p) => ({ ...p, [curTarget.id]: false }));
-                        setQ3Picks((p) => ({ ...p, [curTarget.id]: [null, null] }));
-                        setQ3ActiveSlot(0);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-rose-50 border-2 border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-sm font-extrabold cursor-pointer transition"
-                    >
-                      <RotateCcw size={15} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                    </button>
-                  )}
-
-                  {curQ3Right && (
-                    <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-base">
-                        <Sparkles size={16} /> {tr('Closest Pair!', 'सबसे करीबी जोड़ी!', 'સૌથી નજીકની જોડી!')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => (q3Idx < Q3_TARGETS.length - 1 ? setQ3Idx((i) => i + 1) : next())}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                      >
-                        {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                      </button>
-                    </motion.div>
-                  )}
                 </div>
               </div>
 
-              <div className="flex flex-col items-center">
-                <CartoonCalculator />
-              </div>
             </div>
-          )}
 
-          {/* Floating Drag Ghost */}
-          {dragItem && (
-            <div
-              style={{
-                position: 'fixed',
-                left: dragItem.x,
-                top: dragItem.y,
-                transform: 'translate(-50%, -50%) scale(1.12)',
-                pointerEvents: 'none',
-                zIndex: 9999,
-              }}
-              className="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-2xl font-black shadow-2xl tabular-nums flex items-center justify-center"
-            >
-              {dragItem.kind === 'q3card' ? dragItem.val.toLocaleString() : dragItem.val}
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+            <CartoonCalculator />
+          </div>
+        </div>
+      )}
+
+      {dragItem && (
+        <DragGhostPortal>
+          <div
+            style={{
+              position: 'fixed',
+              left: dragItem.x,
+              top: dragItem.y,
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'none',
+              zIndex: 9999,
+            }}
+            className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xl font-bold shadow-xl tabular-nums flex items-center justify-center"
+          >
+            {dragItem.kind === 'q3card' ? dragItem.val.toLocaleString() : dragItem.val}
+          </div>
+        </DragGhostPortal>
+      )}
+
+      <BottomActionDock
+        showMiniMascot={stage > 0}
+        mascotMood={isSuccess ? 'dance' : isQ3Checked || q2Checked ? 'thinking' : 'curious'}
+        status={isSuccess ? 'success' : (stage === 2 && q2Checked && !q2AllRight) || (stage === 4 && isQ3Checked && !curQ3Right) ? 'warning' : 'info'}
+        feedbackText={feedbackText}
+        onPrevious={stage > 0 ? backSlide : undefined}
+        actionLabel={actionLabel}
+        onAction={handleDockAction}
+      />
+    </LessonStage>
   );
 };

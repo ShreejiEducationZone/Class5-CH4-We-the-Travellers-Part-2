@@ -1,18 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Anchor, ArrowRight, Check, Delete, RotateCcw, Ship, Sparkles, X } from 'lucide-react';
-import { useMascot } from '../../context/MascotContext';
+import { motion } from 'motion/react';
+import { Anchor, Check, Delete, RotateCcw, Ship, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { useDoubleTapHandler } from '../../hooks/useTapNavigation';
 import { useI18n } from '../../i18n/useI18n';
-import { StageTopBar } from '../ui/TravelVisuals';
-
-const FADE = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.98 },
-  transition: { duration: 0.25, ease: 'easeOut' as const },
-};
+import { DragGhostPortal } from '../ui/DragGhostPortal';
+import {
+  BottomActionDock,
+  LessonStage,
+  LessonTopBar,
+  OpenIntroCanvas,
+  QuestionHeader,
+  StepDots,
+} from '../ui/LessonStage';
 
 interface SubTask {
   id: string;
@@ -38,7 +37,6 @@ const toPaddedDigits = (num: number, cols: number): (number | null)[] => {
   return Array.from({ length: cols }, (_, i) => (i < pad ? null : Number(s[i - pad])));
 };
 
-/** Chunky Cartoon Calculator (+, −, ×, =) */
 const CartoonCalculator: React.FC = () => {
   const [display, setDisplay] = useState('0');
   const [firstOp, setFirstOp] = useState<number | null>(null);
@@ -88,115 +86,132 @@ const CartoonCalculator: React.FC = () => {
   };
 
   return (
-    <div data-no-tap="true" className="relative flex flex-col items-center select-none shrink-0 pt-3">
-      <div className="flex items-center justify-between w-40 -mb-2.5 z-0 pointer-events-none">
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
+    <div className="relative flex flex-col items-center select-none shrink-0 pt-2">
+      <div className="flex items-center justify-between w-36 -mb-2 z-0 pointer-events-none">
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
       </div>
-
-      <div className="relative z-10 w-[246px] p-4 rounded-[34px] bg-[#FFE680] border-4 border-amber-600 border-b-[10px] shadow-xl">
-        <div className="flex items-center justify-between px-2 mb-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-              <span className="w-2.5 h-1.5 border-b-2 border-slate-800 rounded-full inline-block" />
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-            </div>
-            <span className="text-[11px] font-black text-amber-900">
-              {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
-            </span>
-          </div>
+      <div className="relative z-10 w-[232px] p-3.5 rounded-[30px] bg-[#FFE680] border-4 border-amber-600 border-b-[8px] shadow-md">
+        <div className="flex items-center justify-between px-1.5 mb-2">
+          <span className="text-sm font-bold text-amber-900 tabular-nums">
+            {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
+          </span>
           <button
             type="button"
             onClick={clear}
-            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-[11px] font-black cursor-pointer active:translate-y-0.5"
+            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-xs font-semibold cursor-pointer"
           >
-            AC
+            Clr
           </button>
         </div>
-
-        <div className="w-full px-3.5 py-2 rounded-2xl bg-[#E8F8E5] border-[3px] border-amber-700/70 text-right font-mono text-2xl font-black text-slate-900 tabular-nums mb-3 shadow-inner overflow-hidden">
+        <div className="w-full px-3 py-1.5 rounded-xl bg-[#E8F8E5] border-[2.5px] border-amber-700/70 text-right font-mono text-2xl font-bold text-slate-900 tabular-nums mb-2.5 overflow-hidden">
           {display}
         </div>
-
-        <div className="grid grid-cols-4 gap-2 text-lg font-black">
+        <div className="grid grid-cols-4 gap-1.5 text-base font-bold tabular-nums">
           {['7', '8', '9'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>
-            +
-          </button>
-
+          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>+</button>
           {['4', '5', '6'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>
-            −
-          </button>
-
+          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>−</button>
           {['1', '2', '3'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>
-            ×
+          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>×</button>
+          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">0</button>
+          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer" aria-label="Backspace">
+            <Delete size={14} />
           </button>
-
-          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-            0
-          </button>
-          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-2xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer active:translate-y-0.5 transition" aria-label="Backspace">
-            <Delete size={15} />
-          </button>
-          <button type="button" onClick={pressEq} className="h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-xl font-black cursor-pointer active:translate-y-0.5 transition">
-            =
-          </button>
+          <button type="button" onClick={pressEq} className="h-9 rounded-xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-lg font-bold cursor-pointer">=</button>
         </div>
       </div>
     </div>
   );
 };
 
-/** Interactive SVG India Sea Ports Map (Mumbai -> Cochin -> Chennai) matching PDF p.49 */
 const SeaPortsMap: React.FC<{ portStep: number }> = ({ portStep }) => {
   const { tr } = useI18n();
+
   return (
-    <div className="w-full max-w-[390px] p-3 rounded-3xl bg-sky-100/75 border-2 border-sky-300 shadow-xs select-none">
-      <svg viewBox="0 0 360 360" className="w-full h-[290px] sm:h-[320px] overflow-visible">
-        {/* Stylized Southern & Central India Coastline */}
+    <div className="relative w-[490px] h-[445px] p-3 rounded-3xl bg-gradient-to-br from-sky-100/90 via-cyan-50/80 to-blue-100/85 border-2 border-sky-200 shadow-xs select-none shrink-0 flex items-center justify-center">
+      {/* Top-left route summary badge */}
+      <div className="absolute top-3 left-3 z-10 px-3.5 py-1.5 rounded-full bg-white/95 border border-sky-200 shadow-xs flex items-center gap-2 text-xs font-semibold text-slate-700 tabular-nums">
+        <span className={`w-2 h-2 rounded-full ${portStep >= 2 ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+        <span>{tr('Total Sea Route:', 'कुल समुद्री मार्ग:', 'કુલ દરિયાઈ માર્ગ:')}</span>
+        <span className="font-bold text-slate-900">2,700 km</span>
+      </div>
+
+      <svg viewBox="0 0 510 525" className="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="indiaSeaMapLand" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FEF9C3" />
+            <stop offset="55%" stopColor="#FEF3C7" />
+            <stop offset="100%" stopColor="#FDE68A" />
+          </linearGradient>
+          <filter id="seaMapDrop" x="-8%" y="-8%" width="116%" height="116%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#0F172A" floodOpacity="0.08" />
+          </filter>
+        </defs>
+
+        {/* Compass Rose Top Right */}
+        <g transform="translate(458, 48)" opacity="0.75">
+          <circle cx="0" cy="0" r="19" fill="#FFFFFF" fillOpacity="0.88" stroke="#93C5FD" strokeWidth="1.5" />
+          <path d="M 0,-13 L 4,-2 L 0,-5 L -4,-2 Z" fill="#2563EB" />
+          <path d="M 0,13 L 4,2 L 0,5 L -4,2 Z" fill="#94A3B8" />
+          <text x="0" y="-15" textAnchor="middle" fill="#1E3A8A" fontSize="9.5" fontWeight="700">N</text>
+        </g>
+
+        {/* Ocean Labels */}
+        <text x="58" y="388" textAnchor="middle" fill="#0369A1" fillOpacity="0.5" fontSize="12" fontWeight="600" fontStyle="italic">
+          {tr('Arabian Sea', 'अरब सागर', 'અરબી સમુદ્ર')}
+        </text>
+        <text x="382" y="338" textAnchor="middle" fill="#0369A1" fillOpacity="0.5" fontSize="12" fontWeight="600" fontStyle="italic">
+          {tr('Bay of Bengal', 'बंगाल की खाड़ी', 'બંગાળની ખાડી')}
+        </text>
+        <text x="210" y="514" textAnchor="middle" fill="#0369A1" fillOpacity="0.5" fontSize="12" fontWeight="600" fontStyle="italic">
+          {tr('Indian Ocean', 'हिन्द महासागर', 'હિંદ મહાસાગર')}
+        </text>
+
+        {/* Accurate India Landmass Silhouette */}
         <path
-          d="M 110 25 L 175 20 L 235 42 L 265 95 L 250 160 L 222 212 L 194 274 L 166 322 L 138 308 L 116 254 L 88 192 L 62 140 L 42 98 L 76 74 Z"
-          fill="#FEF9C3"
-          stroke="#CA8A04"
+          d="M 190 24 L 218 20 L 236 36 L 246 52 L 260 72 L 288 98 L 328 122 L 364 134 L 376 118 L 388 132 L 408 130 L 448 108 L 480 124 L 470 146 L 456 162 L 446 198 L 430 206 L 420 178 L 396 176 L 390 162 L 372 166 L 380 196 L 368 222 L 348 244 L 334 272 L 296 304 L 276 336 L 260 368 L 246 408 L 244 434 L 216 466 L 202 474 L 188 454 L 174 422 L 156 380 L 140 344 L 126 300 L 120 274 L 112 242 L 98 260 L 72 250 L 64 228 L 82 220 L 62 206 L 78 188 L 106 186 L 86 162 L 106 134 L 134 108 L 136 86 L 156 62 L 162 40 Z"
+          fill="url(#indiaSeaMapLand)"
+          stroke="#D97706"
           strokeWidth="2.5"
           strokeLinejoin="round"
+          filter="url(#seaMapDrop)"
         />
 
-        {/* Full Sea Route Mumbai -> Chennai (Blue Dashed = 2,700 km) */}
+        {/* Subtle Lakshadweep & Andaman Islands */}
+        <g fill="#FDE68A" stroke="#D97706" strokeWidth="1.2" opacity="0.85">
+          <circle cx="78" cy="458" r="2.2" />
+          <circle cx="84" cy="470" r="2" />
+          <circle cx="76" cy="480" r="2.2" />
+          <ellipse cx="422" cy="396" rx="3" ry="9" />
+          <ellipse cx="428" cy="418" rx="2.5" ry="7" />
+          <ellipse cx="432" cy="438" rx="2.5" ry="6" />
+        </g>
+
+        {/* Planned offshore sea guide route: Mumbai -> Cochin -> around Kanyakumari -> Chennai */}
         <path
-          d="M 78 168 Q 52 248 132 332 Q 208 352 208 262"
+          d="M 121 288 C 102 340, 126 392, 170 424 C 164 504, 244 508, 264 436 Q 268 412, 250 394"
           fill="none"
-          stroke="#2563EB"
-          strokeWidth="3.5"
-          strokeDasharray="6 5"
+          stroke="#60A5FA"
+          strokeOpacity="0.45"
+          strokeWidth="4"
+          strokeDasharray="6 6"
+          strokeLinecap="round"
         />
 
-        {/* First Leg Mumbai -> Cochin (Red Active Arc = 1,083 km) */}
+        {/* Leg 1: Mumbai to Cochin (1,083 km) along Arabian Sea */}
         {portStep >= 1 && (
           <motion.path
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.6 }}
-            d="M 78 168 Q 52 238 122 292"
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            d="M 121 288 C 102 340, 126 392, 170 424"
             fill="none"
             stroke="#E11D48"
             strokeWidth="4.5"
@@ -204,122 +219,133 @@ const SeaPortsMap: React.FC<{ portStep: number }> = ({ portStep }) => {
           />
         )}
 
-        {/* Second Remaining Leg Cochin -> Chennai (Question mark) */}
+        {/* Leg 2: Cochin around southern tip to Chennai (? km left) */}
         {portStep >= 2 && (
           <motion.path
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.6 }}
-            d="M 122 292 Q 168 356 208 262"
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            d="M 170 424 C 164 504, 244 508, 264 436 Q 268 412, 250 394"
             fill="none"
-            stroke="#10B981"
+            stroke="#059669"
             strokeWidth="4.5"
             strokeLinecap="round"
           />
         )}
 
-        {/* Port Pins */}
-        {/* Mumbai Port */}
-        <circle cx="78" cy="168" r="8" fill="#E11D48" stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x="64" y="164" textAnchor="end" fill="#0F172A" fontSize="12" fontWeight="900">
-          {tr('Mumbai', 'मुंबई', 'મુંબઈ')}
-        </text>
-
-        {/* Cochin Port */}
-        <circle cx="122" cy="292" r={portStep >= 1 ? 8 : 6} fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x="108" y="298" textAnchor="end" fill="#0F172A" fontSize="12" fontWeight="900">
-          {tr('Cochin', 'कोच्चि', 'કોચીન')}
-        </text>
-
-        {/* Chennai Port */}
-        <circle cx="208" cy="262" r={portStep >= 2 ? 8 : 6} fill="#2563EB" stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x="222" y="266" textAnchor="start" fill="#0F172A" fontSize="12" fontWeight="900">
-          {tr('Chennai', 'चेन्नई', 'ચેન્નાઈ')}
-        </text>
-
-        {/* Distance Badges */}
+        {/* Distance Callout 1: 1,083 km */}
         {portStep >= 1 && (
-          <g>
-            <rect x="12" y="218" width="76" height="22" rx="11" fill="#FFF1F2" stroke="#E11D48" strokeWidth="2" />
-            <text x="50" y="233" textAnchor="middle" fill="#BE123C" fontSize="11.5" fontWeight="900">
+          <motion.g initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+            <line x1="86" y1="352" x2="117" y2="356" stroke="#FB7185" strokeWidth="1.6" strokeDasharray="3 2" />
+            <rect x="6" y="339" width="84" height="26" rx="10" fill="#FFF1F2" stroke="#E11D48" strokeWidth="2" />
+            <text x="48" y="356.5" textAnchor="middle" fill="#BE123C" fontSize="13" fontWeight="700">
               1,083 km
             </text>
-          </g>
+          </motion.g>
         )}
 
+        {/* Distance Callout 2: ? km left */}
+        {portStep >= 2 && (
+          <motion.g initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+            <line x1="298" y1="464" x2="256" y2="452" stroke="#34D399" strokeWidth="1.6" strokeDasharray="3 2" />
+            <rect x="296" y="451" width="90" height="26" rx="10" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
+            <text x="341" y="468.5" textAnchor="middle" fill="#047857" fontSize="13" fontWeight="700">
+              ? km left
+            </text>
+          </motion.g>
+        )}
+
+        {/* Mumbai Port Pin & Label */}
         <g>
-          <rect x="130" y="328" width="110" height="22" rx="11" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
-          <text x="185" y="343" textAnchor="middle" fill="#1D4ED8" fontSize="11.5" fontWeight="900">
-            Total: 2,700 km
+          <line x1="121" y1="288" x2="96" y2="288" stroke="#0F172A" strokeOpacity="0.4" strokeWidth="1.2" />
+          <circle cx="121" cy="288" r="11" fill="#E11D48" fillOpacity="0.2" />
+          <circle cx="121" cy="288" r="7.5" fill="#E11D48" stroke="#FFFFFF" strokeWidth="2.5" />
+          <rect x="18" y="275" width="78" height="26" rx="8" fill="#0F172A" />
+          <text x="57" y="292.5" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="700">
+            {tr('Mumbai', 'मुंबई', 'મુંબઈ')}
           </text>
         </g>
+
+        {/* Cochin Port Pin & Label */}
+        <g>
+          <line x1="170" y1="424" x2="146" y2="424" stroke="#0F172A" strokeOpacity="0.4" strokeWidth="1.2" />
+          <circle cx="170" cy="424" r={portStep >= 1 ? 11 : 7} fill="#F59E0B" fillOpacity="0.22" />
+          <circle cx="170" cy="424" r={portStep >= 1 ? 7.5 : 6} fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2.5" />
+          <rect x="68" y="411" width="78" height="26" rx="8" fill={portStep === 1 ? '#0F172A' : '#FFFFFF'} stroke={portStep === 1 ? '#0F172A' : '#CBD5E1'} strokeWidth="1.4" />
+          <text x="107" y="428.5" textAnchor="middle" fill={portStep === 1 ? '#FFFFFF' : '#0F172A'} fontSize="13" fontWeight="700">
+            {tr('Cochin', 'कोच्चि', 'કોચીન')}
+          </text>
+        </g>
+
+        {/* Chennai Port Pin & Label */}
+        <g>
+          <line x1="250" y1="394" x2="278" y2="394" stroke="#0F172A" strokeOpacity="0.4" strokeWidth="1.2" />
+          <circle cx="250" cy="394" r={portStep >= 2 ? 11 : 7} fill="#2563EB" fillOpacity="0.22" />
+          <circle cx="250" cy="394" r={portStep >= 2 ? 7.5 : 6} fill="#2563EB" stroke="#FFFFFF" strokeWidth="2.5" />
+          <rect x="278" y="381" width="84" height="26" rx="8" fill={portStep === 2 ? '#0F172A' : '#FFFFFF'} stroke={portStep === 2 ? '#0F172A' : '#CBD5E1'} strokeWidth="1.4" />
+          <text x="320" y="398.5" textAnchor="middle" fill={portStep === 2 ? '#FFFFFF' : '#0F172A'} fontSize="13" fontWeight="700">
+            {tr('Chennai', 'चेन्नई', 'ચેન્નાઈ')}
+          </text>
+        </g>
+
       </svg>
     </div>
   );
 };
 
-/** Exact NCERT Olive-Green Place-Value Worked Subtraction Box (matches p.49 & p.50!) */
 const OliveWorkedSubBox: React.FC<{
-  headers?: string[]; // omit for no-label mode like 613 - 154!
+  headers?: string[];
   rowA: number[];
   rowB: number[];
   borrows: (number | null)[];
-  crossedA: boolean[]; // slashed top digits
-  borrowTriggerStep: number[]; // step >= trigger shows oval + slash at col
+  crossedA: boolean[];
+  borrowTriggerStep: number[];
   ansDigits: number[];
   colRevealStep: number[];
   step: number;
 }> = ({ headers, rowA, rowB, borrows, crossedA, borrowTriggerStep, ansDigits, colRevealStep, step }) => {
   const cols = rowA.length;
   const gridColsCls =
-    cols === 3
-      ? 'grid-cols-3 w-[210px] sm:w-[235px]'
-      : cols === 4
-        ? 'grid-cols-4 w-[275px] sm:w-[310px]'
-        : 'grid-cols-5 w-[315px] sm:w-[360px]';
+    cols === 3 ? 'grid-cols-3 w-[210px]' : cols === 4 ? 'grid-cols-4 w-[275px]' : 'grid-cols-5 w-[330px]';
 
   return (
-    <div className="flex items-center select-none">
-      <span className="text-4xl font-black text-slate-800 mr-2.5 mt-12">−</span>
-      <div className="bg-[#D8E2C8] border-[2.5px] border-slate-800 shadow-md rounded-md overflow-hidden">
+    <div className="flex items-center select-none tabular-nums">
+      <span className="text-3xl font-bold text-slate-800 mr-2.5 mt-12">−</span>
+      <div className="bg-[#D8E2C8] border-2 border-slate-800 rounded-md overflow-hidden shadow-xs">
         <div className={`grid ${gridColsCls} text-center`}>
-          {/* Optional Headers + Borrow Ovals */}
           {rowA.map((_, col) => {
             const showOvalVal = borrows[col] !== null && step >= borrowTriggerStep[col];
             return (
               <div
                 key={`hd-${col}`}
-                className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-2 border-slate-800 py-2 flex flex-col items-center gap-1`}
+                className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-2 border-slate-800 py-1.5 flex flex-col items-center gap-1`}
               >
-                {headers && <span className="text-base sm:text-xl font-black text-slate-900">{headers[col]}</span>}
+                {headers && <span className="text-base font-bold text-slate-900">{headers[col]}</span>}
                 {borrows[col] !== null ? (
-                  <div className="w-11 sm:w-12 h-8 rounded-full border-2 border-fuchsia-600 bg-white/80 flex items-center justify-center">
+                  <div className="w-11 h-7 rounded-full border-2 border-fuchsia-600 bg-white/85 flex items-center justify-center">
                     {showOvalVal && (
-                      <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-lg sm:text-xl font-black text-slate-900">
-                        {borrows[col]}
-                      </motion.span>
+                      <span className="text-base font-bold text-slate-900">{borrows[col]}</span>
                     )}
                   </div>
                 ) : (
-                  <div className="h-8" />
+                  <div className="h-7" />
                 )}
               </div>
             );
           })}
 
-          {/* Top Row A (with red diagonal slashes when borrowed) */}
           {rowA.map((d, col) => {
             const isSlashed = crossedA[col] && step >= borrowTriggerStep[col];
             return (
               <div
                 key={`ra-${col}`}
-                className={`${col < cols - 1 ? 'border-r-2' : ''} border-slate-800 h-11 sm:h-12 flex items-center justify-center text-2xl sm:text-3xl font-bold`}
+                className={`${col < cols - 1 ? 'border-r-2' : ''} border-slate-800 h-11 flex items-center justify-center text-2xl font-bold`}
               >
                 <span className={`relative ${isSlashed ? 'text-slate-500' : 'text-slate-900'}`}>
                   {d}
                   {isSlashed && (
                     <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <span className="w-7 h-[2px] bg-rose-600 -rotate-45 block" />
+                      <span className="w-6 h-[2px] bg-rose-600 -rotate-45 block" />
                     </span>
                   )}
                 </span>
@@ -327,26 +353,22 @@ const OliveWorkedSubBox: React.FC<{
             );
           })}
 
-          {/* Bottom Row B */}
           {rowB.map((d, col) => (
             <div
               key={`rb-${col}`}
-              className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-[2.5px] border-slate-800 h-11 sm:h-12 flex items-center justify-center text-2xl sm:text-3xl font-bold text-slate-900`}
+              className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-2 border-slate-800 h-11 flex items-center justify-center text-2xl font-bold text-slate-900`}
             >
               {d}
             </div>
           ))}
 
-          {/* Bottom Answer Row */}
           {ansDigits.map((d, col) => (
             <div
               key={`ans-${col}`}
-              className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-[5px] border-double border-slate-800 h-13 flex items-center justify-center text-2xl sm:text-3xl font-black`}
+              className={`${col < cols - 1 ? 'border-r-2' : ''} border-b-4 border-double border-slate-800 h-12 flex items-center justify-center text-2xl font-bold`}
             >
               {step >= colRevealStep[col] ? (
-                <motion.span initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-emerald-900">
-                  {d}
-                </motion.span>
+                <span className="text-emerald-900">{d}</span>
               ) : (
                 <span className="text-slate-400">·</span>
               )}
@@ -358,41 +380,21 @@ const OliveWorkedSubBox: React.FC<{
   );
 };
 
-// Stages:
-// 0: Hero Ship Port Backdrop (/images/ship-ports.jpg) + Port Definition (Bus Stand / Train Station / Ship Port)
-// 1: Interactive Sea Ports Map (Mumbai -> Cochin 1,083 km vs Total Chennai 2,700 km)
-// 2: Worked Double-Zero Borrow Example (2,700 - 1,083 = 1,617 km) in Olive Th|H|T|O Box
-// 3: Worked 5-Digit World Road Difference (15,150 - 10,228 = 4,922 km) + No-Label Example (613 - 154 = 459)
-// 4: Let Us Solve Q1 (a..f) Interactive No-Label Olive Grid + Multi-Digit Drag/Tap + Reset + Check + Cartoon Calculator
-const TOTAL_STEPS = 5;
+const TOTAL_SLIDES = 5;
 
 export const Page8: React.FC = () => {
-  const { setMascot, setMascotVisible, stopTimer } = useMascot();
   const { nextTopic, prevTopic, markCompleted } = useAppContext();
   const { tr } = useI18n();
 
   const [stage, setStage] = useState(0);
+  const [visitedSlides, setVisitedSlides] = useState<number[]>([1]);
   const [showClue, setShowClue] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  const heroTitle = tr(
-    'Subtracting Large Numbers — By Sea & Land!',
-    'बड़ी संख्याओं का घटाव — समुद्र और सड़क मार्ग!',
-    'મોટી સંખ્યાની બાદબાકી — દરિયાઈ અને જમીન માર્ગ!'
-  );
-  const [typedChars, setTypedChars] = useState(0);
-  const [heroFactStep, setHeroFactStep] = useState(0);
-
-  // Stage 1: 0 = Mumbai, 1 = Cochin 1,083 km, 2 = Remaining to Chennai?
-  const [portStep, setPortStep] = useState(1);
-
-  // Stage 2: 0..4 steps for 2,700 - 1,083
+  const [portStep, setPortStep] = useState(0);
   const [sub4Step, setSub4Step] = useState(0);
-
-  // Stage 3: 0..4 steps for 15,150 - 10,228 (and shows 613 - 154 on final step!)
   const [sub5Step, setSub5Step] = useState(0);
 
-  // Stage 4: Interactive Q1 (a..f) — No-Label Olive Grid with Borrow Ovals & Right-Wall Guide
   const [solveIdx, setSolveIdx] = useState(0);
   const [slotMap, setSlotMap] = useState<Record<string, Record<string, number[]>>>({});
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
@@ -410,13 +412,42 @@ export const Page8: React.FC = () => {
   }
   const [dragDigit, setDragDigit] = useState<DigitDrag | null>(null);
   const dragRef = useRef<DigitDrag | null>(null);
-  const suppressTapUntilRef = useRef<number>(0);
   const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const goToStage = (nextStage: number) => {
+    setStage(nextStage);
+    if (nextStage === 2) setSub4Step(0);
+    if (nextStage === 4) setSolveIdx(0);
+    setVisitedSlides((prev) => (prev.includes(nextStage + 1) ? prev : [...prev, nextStage + 1]));
+  };
 
   const curTask = SOLVE_Q1[solveIdx];
   const curSlots = slotMap[curTask.id] ?? {};
   const isCurChecked = Boolean(checkedMap[curTask.id]);
   const expAnsDigits = toPaddedDigits(curTask.ans, curTask.cols);
+
+  const getExpectedBorrows = (task: SubTask): (number | null)[] => {
+    const workA = toPaddedDigits(task.a, task.cols).map((d) => d ?? 0);
+    const dB = toPaddedDigits(task.b, task.cols).map((d) => d ?? 0);
+    const borrows: (number | null)[] = Array(task.cols).fill(null);
+    for (let col = task.cols - 1; col >= 0; col--) {
+      if (workA[col] < dB[col]) {
+        let k = col - 1;
+        while (k >= 0 && workA[k] === 0) k--;
+        if (k >= 0) {
+          workA[k] -= 1;
+          borrows[k] = workA[k];
+          for (let m = k + 1; m < col; m++) {
+            workA[m] += 9;
+            borrows[m] = workA[m];
+          }
+          workA[col] += 10;
+          borrows[col] = workA[col];
+        }
+      }
+    }
+    return borrows;
+  };
 
   const getSlotArr = (taskId: string, key: string): number[] => slotMap[taskId]?.[key] ?? [];
   const evalSlot = (arr: number[]): number | null => (arr.length > 0 ? Number(arr.join('')) : null);
@@ -427,11 +458,29 @@ export const Page8: React.FC = () => {
     return evalSlot(arr) === expD;
   };
 
+  const checkBorrowValidity = (task: SubTask) => {
+    const expBorrows = getExpectedBorrows(task);
+    const anyBorrowInput = Array.from({ length: task.cols }, (_, col) =>
+      getSlotArr(task.id, `borrow-${col}`).length > 0
+    ).some(Boolean);
+    const colOk = expBorrows.map((expB, col) => {
+      const arr = getSlotArr(task.id, `borrow-${col}`);
+      if (!anyBorrowInput) return true;
+      if (expB === null) return arr.length === 0;
+      return evalSlot(arr) === expB;
+    });
+    return { anyBorrowInput, colOk, allBorrowsOk: colOk.every(Boolean) };
+  };
+
   const isTaskSolved = (task: SubTask): boolean => {
     if (!checkedMap[task.id]) return false;
     const exp = toPaddedDigits(task.ans, task.cols);
-    return exp.every((d, col) => isColMatch(task, col, d));
+    const ansOk = exp.every((d, col) => isColMatch(task, col, d));
+    const { allBorrowsOk } = checkBorrowValidity(task);
+    return ansOk && allBorrowsOk;
   };
+
+  const curBorrowEval = checkBorrowValidity(curTask);
 
   const curSolvedClean = isTaskSolved(curTask);
   const hasAnyEntry = Object.values(curSlots).some((a) => a.length > 0) || isCurChecked;
@@ -441,64 +490,12 @@ export const Page8: React.FC = () => {
   const allSolved = SOLVE_Q1.every(isTaskSolved);
 
   useEffect(() => {
-    setTypedChars(0);
-    const id = window.setInterval(() => {
-      setTypedChars((c) => {
-        if (c >= heroTitle.length) {
-          window.clearInterval(id);
-          return c;
-        }
-        return c + 1;
-      });
-    }, 26);
-    return () => window.clearInterval(id);
-  }, [heroTitle]);
-
-  useEffect(() => {
     setShowClue(false);
     setShowAnswer(false);
     setActiveSlot(`ans-${curTask.cols - 1}`);
     dragRef.current = null;
     setDragDigit(null);
   }, [stage, solveIdx, curTask.cols]);
-
-  useEffect(() => {
-    stopTimer();
-    if (stage <= 1) {
-      setMascotVisible(false);
-      return;
-    }
-    setMascotVisible(true);
-    if (stage === 2) {
-      setMascot(
-        sub4Step === 4 ? 'dance' : 'curious',
-        sub4Step === 0
-          ? tr('Double zeroes in 2,700! Tap to see how 7 Hundreds shares with T and O!', '2,700 में दो शून्य हैं! 7 कैसे T और O को उधार देता है, देखने के लिए टैप करें!', '2,700 માં બે શૂન્ય છે! 7 કેવી રીતે T અને O ને આપે તે જોવા ટેપ કરો!')
-          : sub4Step < 4
-            ? tr('7 becomes 6, T becomes 9, O becomes 10! Now subtract step by step!', '7 बना 6, T बना 9 और O बना 10! अब क्रम से घटाएँ!', '7 થયો 6, T થયો 9 અને O થયો 10! હવે બાદબાકી કરો!')
-            : tr('1,617 km left to Chennai! Check: 1,083 + 1,617 = 2,700 ✓', 'चेन्नई तक 1,617 किमी बाकी! जाँच: 1,083 + 1,617 = 2,700 ✓', 'ચેન્નાઈ સુધી 1,617 કિમી બાકી! ચકાસણી: 1,083 + 1,617 = 2,700 ✓')
-      );
-    } else if (stage === 3) {
-      setMascot(
-        sub5Step === 4 ? 'dance' : 'happy',
-        tr('Large 5-digit subtraction works the EXACT same way — borrow cleanly from the left!', '5 अंकों का घटाव भी बिल्कुल वैसा ही है — बाईं ओर से उधार लेकर घटाएँ!', '5 અંકની બાદબાકી પણ એવી જ છે — ડાબેથી દસકો લઈ બાદ કરો!')
-      );
-    } else if (stage === 4) {
-      if (isCurChecked) {
-        setMascot(
-          curSolvedClean ? 'dance' : 'thinking',
-          curSolvedClean
-            ? tr(`Awesome! ${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()} = ${curTask.ans.toLocaleString()}!`, `शानदार! सही उत्तर = ${curTask.ans.toLocaleString()}!`, `અદ્ભુત! સાચો જવાબ = ${curTask.ans.toLocaleString()}!`)
-            : tr('Check any red box! You can put 1 or 2 digits inside borrow ovals too, or press Reset!', 'लाल बॉक्स को सुधारें! उधार वाले गोलों में भी 2 अंक आ सकते हैं, या Reset दबाएँ!', 'લાલ ખાનું સુધારો! ગોળમાં 2 અંક પણ મૂકી શકો છો, અથવા Reset દબાવો!')
-        );
-      } else {
-        setMascot(
-          'happy',
-          tr('Start from the Right Wall (Ones)! Use purple ovals for borrowing if needed, then Check!', 'दाईं दीवार (इकाई) से शुरू करें! ज़रूरत हो तो ऊपर गोले में उधार लिखें, फिर Check दबाएँ!', 'જમણી દિવાલ (એકમ) થી શરૂ કરો! જરૂર પડે તો ઉપર ગોળમાં વદી-દસકો મૂકો!')
-        );
-      }
-    }
-  }, [stage, sub4Step, sub5Step, isCurChecked, curSolvedClean, curTask, tr, setMascot, setMascotVisible, stopTimer]);
 
   useEffect(() => {
     if (stage === 4 && (curSolvedClean || allSolved)) {
@@ -545,7 +542,6 @@ export const Page8: React.FC = () => {
   };
 
   const resetCurrentTask = (taskId: string) => {
-    suppressTapUntilRef.current = Date.now() + 300;
     setCheckedMap((p) => ({ ...p, [taskId]: false }));
     setSlotMap((p) => ({ ...p, [taskId]: {} }));
     setActiveSlot(`ans-${curTask.cols - 1}`);
@@ -569,7 +565,6 @@ export const Page8: React.FC = () => {
   const startDigitDrag = (val: number, origin: 'tray' | string, e: React.PointerEvent, originIdx?: number) => {
     e.preventDefault();
     e.stopPropagation();
-    suppressTapUntilRef.current = Date.now() + 700;
     const p: DigitDrag = {
       val,
       origin,
@@ -602,7 +597,6 @@ export const Page8: React.FC = () => {
 
     const onMove = (e: PointerEvent) => {
       if (!dragRef.current) return;
-      suppressTapUntilRef.current = Date.now() + 500;
       const nextP: DigitDrag = {
         ...dragRef.current,
         x: e.clientX,
@@ -614,7 +608,6 @@ export const Page8: React.FC = () => {
     };
 
     const onUp = (e: PointerEvent) => {
-      suppressTapUntilRef.current = Date.now() + 500;
       const d = dragRef.current;
       dragRef.current = null;
       setDragDigit(null);
@@ -649,68 +642,30 @@ export const Page8: React.FC = () => {
   }, [isDragging]);
 
   const clueText =
-    stage === 2
-      ? tr('Regroup 700 → 6 Hundreds, 9 Tens, 10 Ones. Then 10−3=7, 9−8=1, 6−0=6, 2−1=1.', '700 को 6 सैकड़ा + 9 दहाई + 10 इकाई में बदलें, फिर आसानी से घटाएँ!', '700 ને 6 સો + 9 દશક + 10 એકમમાં ફેરવી બાદબાકી કરો!')
-      : stage === 3
-        ? tr('15,150 − 10,228: 0 borrows from 5 (4, 10), then 1 borrows from 5 (4, 11) → 4,922 km!', '15,150 − 10,228: क्रम से उधार लेकर दाएँ से बाएँ घटाएँ → 4,922 किमी!', '15,150 − 10,228: જમણેથી ડાબે દસકો લઈ બાદ કરો → 4,922 કિમી!')
-        : tr(`Line up ${curTask.a.toLocaleString()} and ${curTask.b.toLocaleString()} at the Right Wall and subtract right to left! Check on calculator: answer + ${curTask.b.toLocaleString()} = ${curTask.a.toLocaleString()}?`, `दाईं दीवार से सटाकर घटाएँ! कैलकुलेटर से जाँचें: उत्तर + ${curTask.b.toLocaleString()} = ${curTask.a.toLocaleString()}?`, `જમણી દિવાલ પર ગોઠવી બાદ કરો! કેલ્ક્યુલેટરથી ચકાસો!`);
+    stage === 1
+      ? tr('Total sea route from Mumbai to Chennai is 2,700 km, and Mumbai to Cochin is 1,083 km.', 'मुंबई से चेन्नई की कुल दूरी 2,700 किमी है, और मुंबई से कोच्चि 1,083 किमी है।', 'મુંબઈથી ચેન્નાઈ કુલ 2,700 કિમી છે, અને મુંબઈથી કોચીન 1,083 કિમી છે.')
+      : stage === 2
+        ? tr('Regroup 700 → 6 Hundreds, 9 Tens, 10 Ones. Then 10−3=7, 9−8=1, 6−0=6, 2−1=1.', '700 को 6 सैकड़ा + 9 दहाई + 10 इकाई में बदलें, फिर आसानी से घटाएँ!', '700 ને 6 સો + 9 દશક + 10 એકમમાં ફેરવી બાદબાકી કરો!')
+        : stage === 3
+          ? tr('15,150 − 10,228: 0 borrows from 5 (4, 10), then 1 borrows from 5 (4, 11) → 4,922 km!', '15,150 − 10,228: क्रम से उधार लेकर दाएँ से बाएँ घटाएँ → 4,922 किमी!', '15,150 − 10,228: જમણેથી ડાબે દસકો લઈ બાદ કરો → 4,922 કિમી!')
+          : tr(`Line up ${curTask.a.toLocaleString()} and ${curTask.b.toLocaleString()} at the Right Wall and subtract right to left.`, `दाईं दीवार से सटाकर घटाएँ: उत्तर + ${curTask.b.toLocaleString()} = ${curTask.a.toLocaleString()}?`, `જમણી દિવાલ પર ગોઠવી બાદ કરો!`);
 
   const answerText =
-    stage === 2
+    stage === 1 || stage === 2
       ? '2,700 − 1,083 = 1,617 km'
       : stage === 3
         ? '15,150 − 10,228 = 4,922 km  |  613 − 154 = 459'
         : `${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()} = ${curTask.ans.toLocaleString()}`;
 
-  const next = () => {
-    if (stage < TOTAL_STEPS - 1) setStage((s) => s + 1);
+  const nextSlide = () => {
+    if (stage < TOTAL_SLIDES - 1) goToStage(stage + 1);
     else {
       markCompleted('page-8');
       nextTopic();
     }
   };
 
-  const back = () => {
-    if (stage > 0) setStage((s) => s - 1);
-    else prevTopic();
-  };
-
-  const handleSingleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    if (stage === 0) {
-      if (heroFactStep < 1) setHeroFactStep(1);
-      else next();
-      return;
-    }
-    if (stage === 1) {
-      if (portStep < 2) setPortStep((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 2) {
-      if (sub4Step < 4) setSub4Step((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 3) {
-      if (sub5Step < 4) setSub5Step((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 4) {
-      if (solveIdx < SOLVE_Q1.length - 1) setSolveIdx((i) => i + 1);
-      else next();
-      return;
-    }
-    next();
-  };
-
-  const handleDoubleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    if (stage === 0 && heroFactStep > 0) {
-      setHeroFactStep(0);
-      return;
-    }
+  const backSlide = () => {
     if (stage === 1 && portStep > 0) {
       setPortStep((s) => s - 1);
       return;
@@ -719,494 +674,561 @@ export const Page8: React.FC = () => {
       setSub4Step((s) => s - 1);
       return;
     }
-    if (stage === 3 && sub5Step > 0) {
-      setSub5Step((s) => s - 1);
-      return;
-    }
     if (stage === 4 && solveIdx > 0) {
       setSolveIdx((i) => i - 1);
       return;
     }
-    back();
+    if (stage > 0) goToStage(stage - 1);
+    else prevTopic();
   };
 
-  const rootTap = useDoubleTapHandler(handleSingleTap, handleDoubleTap);
-  const guardedRootTap = (e: React.MouseEvent) => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    rootTap(e);
+  const canCheckSolve = stage === 4 && anyAnsFilled && !isCurChecked;
+
+  const handleDockAction = () => {
+    if (stage === 1 && portStep < 2) {
+      setPortStep((s) => s + 1);
+      return;
+    }
+    if (stage === 2 && sub4Step < 5) {
+      setSub4Step((s) => s + 1);
+      return;
+    }
+    if (stage === 3 && sub5Step < 4) {
+      setSub5Step((s) => s + 1);
+      return;
+    }
+    if (stage === 4) {
+      if (canCheckSolve) {
+        setCheckedMap((p) => ({ ...p, [curTask.id]: true }));
+        return;
+      }
+      if (solveIdx < SOLVE_Q1.length - 1) {
+        setSolveIdx((i) => i + 1);
+        return;
+      }
+    }
+    nextSlide();
   };
+
+  const handleReset = () => {
+    setShowClue(false);
+    setShowAnswer(false);
+    if (stage === 0) {
+      setPortStep(0);
+      setSub4Step(0);
+      setSub5Step(0);
+      setSolveIdx(0);
+      setSlotMap({});
+      setCheckedMap({});
+      setVisitedSlides([1]);
+    } else if (stage === 1) {
+      setPortStep(0);
+    } else if (stage === 2) {
+      setSub4Step(0);
+    } else if (stage === 3) {
+      setSub5Step(0);
+    } else {
+      resetCurrentTask(curTask.id);
+    }
+  };
+
+  const sectionLabel = stage === 4
+    ? tr('Let Us Solve', 'आओ हल करें', 'ચાલો ઉકેલીએ')
+    : tr('Subtracting Large Numbers', 'बड़ी संख्याओं का घटाव', 'મોટી સંખ્યાની બાદબાકી');
+
+  const partLabel =
+    stage === 0
+      ? tr('Sea Ports', 'बंदरगाह', 'બંદરો')
+      : stage === 1
+        ? tr('Mumbai–Chennai', 'मुंबई–चेन्नई', 'મુંબઈ–ચેન્નાઈ')
+        : stage === 2
+          ? '2,700 − 1,083'
+          : stage === 3
+            ? '15,150 − 10,228'
+            : `Q1 ${curTask.tag}`;
+
+  const dockActionLabel =
+    stage === 0
+      ? tr('Start Activity', 'गतिविधि शुरू करें', 'પ્રવૃત્તિ શરૂ કરો')
+      : canCheckSolve
+        ? tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')
+        : stage === 1 && portStep < 2
+          ? tr('Next Leg', 'अगला पड़ाव', 'આગળનો તબક્કો')
+          : stage === 2 && sub4Step < 5
+            ? tr('Next Step', 'अगला कदम', 'આગળનું પગલું')
+            : stage === 3 && sub5Step < 4
+              ? tr('Next Step', 'अगला कदम', 'આગળનું પગલું')
+              : stage === 4 && solveIdx < SOLVE_Q1.length - 1
+                ? tr('Next Part', 'अगला भाग', 'આગળનો ભાગ')
+                : stage === TOTAL_SLIDES - 1
+                  ? tr('Next Page', 'अगला पृष्ठ', 'આગળનું પૃષ્ઠ')
+                  : tr('Next Slide', 'अगली स्लाइड', 'આગળની સ્લાઇડ');
+
+  const dockStatus: 'ready' | 'success' | 'info' | 'warning' =
+    (stage === 2 && sub4Step === 5) || (stage === 3 && sub5Step === 4) || (stage === 4 && curSolvedClean)
+      ? 'success'
+      : stage === 4 && isCurChecked && !curSolvedClean
+        ? 'warning'
+        : 'info';
+
+  const dockFeedback =
+    stage === 0
+      ? tr('Explore India’s coastal sea ports and learn 4- and 5-digit subtraction.', 'भारत के बंदरगाहों के साथ 4 और 5 अंकों का घटाव सीखें।', 'ભારતના બંદરો સાથે 4 અને 5 અંકની બાદબાકી શીખો.')
+      : stage === 1
+        ? tr('Total route is 2,700 km; Mumbai to Cochin is 1,083 km.', 'कुल मार्ग 2,700 किमी; मुंबई से कोच्चि 1,083 किमी है।', 'કુલ માર્ગ 2,700 કિમી; મુંબઈથી કોચીન 1,083 કિમી છે.')
+        : stage === 2
+          ? sub4Step === 5
+            ? tr('Remaining distance = 1,617 km (1,083 + 1,617 = 2,700).', 'बाकी दूरी = 1,617 किमी (1,083 + 1,617 = 2,700)।', 'બાકી અંતર = 1,617 કિમી (1,083 + 1,617 = 2,700).')
+            : tr('7 Hundreds regroups into 6 Hundreds, 9 Tens, and 10 Ones.', '7 सैकड़ा को 6 सैकड़ा, 9 दहाई और 10 इकाई में बदलें।', '7 સોને 6 સો, 9 દશક અને 10 એકમમાં ફેરવો.')
+          : stage === 3
+            ? sub5Step === 4
+              ? tr('Difference = 4,922 km! Notice 613 − 154 works the same without labels.', 'अंतर = 4,922 किमी! बिना शीर्षक 613 − 154 भी ऐसे ही हल होता है।', 'તફાવત = 4,922 કિમી!')
+              : tr('Subtract column by column from Ones to Ten Thousands.', 'इकाई से दस हज़ार तक क्रम से घटाएँ।', 'એકમથી દસ હજાર સુધી ક્રમમાં બાદ કરો.')
+            : curSolvedClean
+              ? tr(`Correct! ${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()} = ${curTask.ans.toLocaleString()}.`, `सही उत्तर = ${curTask.ans.toLocaleString()}!`, `સાચો જવાબ = ${curTask.ans.toLocaleString()}!`)
+              : isCurChecked
+                ? tr('Check any red box or use borrow ovals above.', 'लाल बॉक्स जाँचें या ऊपर उधार गोलों का उपयोग करें।', 'લાલ ખાનું તપાસો અથવા ઉપર ગોળમાં વદી મૂકો.')
+                : tr('Align at the Right Wall, tap or drag digits, then press Check Answer.', 'दाईं दीवार से मिलाएँ, अंक चुनें और उत्तर जाँचें।', 'જમણી દિવાલ પર ગોઠવી જવાબ ચકાસો.');
 
   return (
-    <div
-      onClick={guardedRootTap}
-      className={`w-full h-full flex flex-col justify-between relative select-none overflow-y-auto overflow-x-hidden custom-scrollbar cursor-pointer ${
-        stage === 0 ? '' : 'px-5 sm:px-10 lg:px-14 py-4'
-      }`}
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`p8-s${stage}`}
-          {...FADE}
-          className={
-            stage === 0
-              ? 'w-full h-full relative flex flex-col justify-between'
-              : 'w-full max-w-[1440px] mx-auto flex-1 flex flex-col justify-between gap-4'
-          }
-        >
-          <div className={stage === 0 ? 'relative z-20 px-5 sm:px-10 lg:px-14 pt-4' : ''}>
-            <StageTopBar
-              totalSteps={TOTAL_STEPS}
-              stage={stage}
-              onBack={handleDoubleTap}
-              onNext={handleSingleTap}
-              showClue={showClue}
-              setShowClue={setShowClue}
-              showAnswer={showAnswer}
-              setShowAnswer={setShowAnswer}
-              clueText={clueText}
-              answerText={answerText}
-              hideHelpers={stage <= 1}
+    <LessonStage>
+      <LessonTopBar
+        sectionLabel={sectionLabel}
+        partLabel={partLabel}
+        subtitle={tr('Book pp. 49–50', 'पृष्ठ 49–50', 'પાનું 49–50')}
+        totalSlides={TOTAL_SLIDES}
+        currentSlide={stage + 1}
+        visitedSlides={visitedSlides}
+        onSelectSlide={(n) => goToStage(n - 1)}
+        showClue={showClue}
+        onToggleClue={() => setShowClue((s) => !s)}
+        showAnswer={showAnswer}
+        onToggleAnswer={() => setShowAnswer((s) => !s)}
+        onReset={handleReset}
+        clueText={clueText}
+        answerText={answerText}
+      />
+
+      {stage === 0 && (
+        <OpenIntroCanvas
+          mood="wave"
+          headline={tr('Subtracting Large Numbers — By Sea & Land!', 'बड़ी संख्याओं का घटाव — समुद्र और सड़क मार्ग!', 'મોટી સંખ્યાની બાદબાકી — દરિયાઈ અને જમીન માર્ગ!')}
+          body={tr(
+            'Buses stop at bus stands, trains at stations — and ships board at a port! Let’s sail from Mumbai to Cochin and Chennai, then subtract 4- and 5-digit numbers.',
+            'बस बस-स्टैंड पर, रेल स्टेशन पर — और जहाज़ बंदरगाह (Port) पर रुकते हैं! आओ मुंबई से कोच्चि और चेन्नई की समुद्री दूरी घटाकर निकालें।',
+            'બસ બસ-સ્ટેન્ડે, ટ્રેન સ્ટેશને — અને વહાણ બંદરે (Port) થોભે છે! ચાલો મુંબઈથી કોચીન અને ચેન્નાઈની સફર કરી બાદબાકી શીખીએ.'
+          )}
+          visual={
+            <img
+              src={`${import.meta.env.BASE_URL}images/ship-ports.jpg`}
+              alt="Coastal harbor and passenger ship"
+              className="w-76 h-52 object-cover rounded-2xl border border-white/80 shadow-md"
             />
-          </div>
+          }
+        />
+      )}
 
-          {/* STAGE 0: Scenic Harbor & Ship Port Backdrop */}
-          {stage === 0 && (
-            <div className="absolute inset-0 z-10 flex flex-col justify-between overflow-hidden">
-              <img
-                src={`${import.meta.env.BASE_URL}images/ship-ports.jpg`}
-                alt="Coastal harbor and passenger ship"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/70 to-transparent" />
+      {stage === 1 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {tr(
+              'A ship takes goods from Mumbai Port to Chennai Port (2,700 km) via Cochin Port (1,083 km). How much distance is left to reach Chennai?',
+              'एक जहाज़ मुंबई बंदरगाह से कोच्चि (1,083 किमी) होते हुए चेन्नई बंदरगाह (कुल 2,700 किमी) जाता है। चेन्नई पहुँचने में कितनी दूरी बाकी है?',
+              'એક વહાણ મુંબઈ બંદરથી કોચીન (1,083 કિમી) થઈને ચેન્નાઈ બંદર (કુલ 2,700 કિમી) જાય છે. ચેન્નાઈ પહોંચવા કેટલું અંતર બાકી છે?'
+            )}
+          </QuestionHeader>
 
-              <div className="relative z-10 flex-1 flex flex-col justify-center px-7 sm:px-14 lg:px-20 max-w-3xl gap-5 pt-10">
-                <span className="self-start px-4 py-1.5 rounded-full bg-sky-100/95 text-sky-900 text-sm font-extrabold inline-flex items-center gap-1.5">
-                  <Anchor size={15} /> {tr('Sea Routes & Ports', 'समुद्री मार्ग और बंदरगाह', 'દરિયાઈ માર્ગ અને બંદરો')}
-                </span>
+          <StepDots total={3} current={portStep} onSelect={setPortStep} />
 
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                  {heroTitle.slice(0, typedChars)}
-                  <span className="inline-block w-1 h-9 sm:h-12 bg-sky-600 ml-1 align-middle animate-pulse" />
-                </h1>
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10 px-4">
+            <SeaPortsMap portStep={portStep} />
 
-                {heroFactStep >= 1 && (
-                  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-2 text-lg sm:text-2xl font-bold text-slate-800">
-                    <p>
-                      {tr(
-                        'Buses stop at bus stands, trains at stations — and ships board at a PORT!',
-                        'बस बस-स्टैंड पर, रेल स्टेशन पर — और जहाज़ बंदरगाह (Port) पर रुकते हैं!',
-                        'બસ બસ-સ્ટેન્ડે, ટ્રેન સ્ટેશને — અને વહાણ બંદરે (Port) થોભે છે!'
-                      )}
-                    </p>
-                    <p className="text-sky-800 font-extrabold">
-                      {tr(
-                        'Let’s sail from Mumbai → Cochin → Chennai Port!',
-                        'आओ मुंबई → कोच्चि → चेन्नई बंदरगाह की समुद्री दूरी मापें!',
-                        'ચાલો મુંબઈ → કોચીન → ચેન્નાઈ બંદરની સફર કરીએ!'
-                      )}
-                    </p>
-                  </motion.div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* STAGE 1: Interactive Sea Ports Map Story (Mumbai -> Cochin 1,083 km vs Total 2,700 km) */}
-          {stage === 1 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12 pb-6">
-              <div className="shrink-0">
-                <SeaPortsMap portStep={portStep} />
+            <div className="w-full max-w-md space-y-4">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 text-sky-900 text-base font-semibold">
+                <Ship size={16} /> {tr('Sea Voyage Story', 'समुद्री यात्रा', 'દરિયાઈ મુસાફરી')}
               </div>
 
-              <div className="flex-1 max-w-xl space-y-5">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 text-sky-900 text-sm font-extrabold">
-                  <Ship size={16} /> {tr('Sea Voyage Story', 'समुद्री यात्रा की कहानी', 'દરિયાઈ મુસાફરી')}
+              <div className="text-xl font-bold text-slate-900 leading-snug">
+                {portStep === 0
+                  ? tr('Total sea route from Mumbai Port to Chennai Port is 2,700 km.', 'मुंबई से चेन्नई बंदरगाह का कुल समुद्री मार्ग 2,700 किमी है।', 'મુંબઈથી ચેન્નાઈ બંદરનો કુલ દરિયાઈ માર્ગ 2,700 કિમી છે.')
+                  : portStep === 1
+                    ? tr('First, the ship sails 1,083 km from Mumbai to reach Cochin Port.', 'पहले जहाज़ मुंबई से 1,083 किमी चलकर कोच्चि बंदरगाह पहुँचता है।', 'પહેલાં વહાણ મુંબઈથી 1,083 કિમી ચાલી કોચીન બંદરે પહોંચે છે.')
+                    : tr('Remaining distance = Total − Covered = 2,700 − 1,083 km!', 'बाकी दूरी = कुल − तय दूरी = 2,700 − 1,083 किमी!', 'બાકી અંતર = કુલ − કાપેલું = 2,700 − 1,083 કિમી!')}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+                  <div className="text-sm font-semibold text-sky-700">{tr('Total Route', 'कुल दूरी', 'કુલ અંતર')}</div>
+                  <div className="text-2xl font-bold text-sky-950 tabular-nums">2,700 km</div>
                 </div>
-
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
-                  {portStep === 0
-                    ? tr('Total sea route from Mumbai Port to Chennai Port is 2,700 km!', 'मुंबई से चेन्नई बंदरगाह का कुल समुद्री मार्ग 2,700 किमी है!', 'મુંબઈથી ચેન્નાઈ બંદરનો કુલ દરિયાઈ માર્ગ 2,700 કિમી છે!')
-                    : portStep === 1
-                      ? tr('First, the ship sails 1,083 km from Mumbai to reach Cochin Port!', 'पहले जहाज़ मुंबई से 1,083 किमी चलकर कोच्चि बंदरगाह पहुँचता है!', 'પહેલાં વહાણ મુંબઈથી 1,083 કિમી ચાલી કોચીન બંદરે પહોંચે છે!')
-                      : tr('How much MORE distance left to reach Chennai? Total − Covered = 2,700 − 1,083!', 'चेन्नई पहुँचने के लिए कितनी और दूरी बाकी है? कुल − तय दूरी = 2,700 − 1,083!', 'ચેન્નાઈ પહોંચવા કેટલું અંતર બાકી? કુલ − કાપેલું = 2,700 − 1,083!')}
-                </h2>
-
-                <div className="grid grid-cols-2 gap-3 text-center">
-                  <div className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200">
-                    <div className="text-xs font-extrabold text-sky-700">{tr('Total Route', 'कुल दूरी', 'કુલ અંતર')}</div>
-                    <div className="text-2xl font-black text-sky-950 tabular-nums">2,700 km</div>
-                  </div>
-                  <div className={`p-4 rounded-2xl border-2 transition ${portStep >= 1 ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200 opacity-40'}`}>
-                    <div className="text-xs font-extrabold text-rose-700">{tr('Reached Cochin', 'कोच्चि तक', 'કોચીન સુધી')}</div>
-                    <div className="text-2xl font-black text-rose-900 tabular-nums">1,083 km</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STAGE 2: Worked Double-Zero Borrow Example (2,700 - 1,083 = 1,617 km) */}
-          {stage === 2 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-6">
-              <div className="lg:col-span-6 flex flex-col gap-4 text-left">
-                <span className="self-start px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-sm font-extrabold">
-                  {tr('4-Digit Subtraction (Double Zeros!)', '4 अंकों का घटाव (दो शून्य!)', '4 અંકની બાદબાકી (બે શૂન્ય!)')}
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tabular-nums">
-                  2,700 km − 1,083 km = ?
-                </h2>
-
-                <div className="space-y-2.5 text-base sm:text-lg font-bold">
-                  {sub4Step >= 1 && (
-                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="px-4 py-2.5 rounded-2xl border-l-4 bg-rose-50 border-rose-500 text-rose-950">
-                      {tr(
-                        'Magic Borrow Chain: 7 H lends 1 → 6 H, 10 T → T lends 1 to O → 9 T & 10 O!',
-                        'उधार की चेन: 7 सैकड़ा → 6 सैकड़ा, 0 दहाई → 9 दहाई, और 0 इकाई → 10 इकाई!',
-                        'દસકાની ચેન: 7 સો → 6 સો, વચ્ચેના 0 → 9 દશક, અને છેલ્લો 0 → 10 એકમ!'
-                      )}
-                    </motion.div>
-                  )}
-                  {sub4Step >= 2 && (
-                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="px-4 py-2.5 rounded-2xl border-l-4 bg-sky-50 border-sky-500 text-sky-950">
-                      O: 10 − 3 = 7
-                    </motion.div>
-                  )}
-                  {sub4Step >= 3 && (
-                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="px-4 py-2.5 rounded-2xl border-l-4 bg-amber-50 border-amber-500 text-amber-950">
-                      T: 9 − 8 = 1 &nbsp;|&nbsp; H: 6 − 0 = 6
-                    </motion.div>
-                  )}
-                  {sub4Step >= 4 && (
-                    <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="px-4 py-3 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-950 font-black">
-                      Th: 2 − 1 = 1 → Remaining = 1,617 km! (Check: 1,083 + 1,617 = 2,700 ✓)
-                    </motion.div>
-                  )}
+                <div className={`p-3.5 rounded-2xl border transition-opacity ${portStep >= 1 ? 'bg-rose-50 border-rose-200 opacity-100' : 'bg-slate-50 border-slate-200 opacity-45'}`}>
+                  <div className="text-sm font-semibold text-rose-700">{tr('Reached Cochin', 'कोच्चि तक', 'કોચીન સુધી')}</div>
+                  <div className="text-2xl font-bold text-rose-900 tabular-nums">1,083 km</div>
                 </div>
               </div>
 
-              <div className="lg:col-span-6 flex flex-col items-center gap-4">
-                <OliveWorkedSubBox
-                  headers={['Th', 'H', 'T', 'O']}
-                  rowA={[2, 7, 0, 0]}
-                  rowB={[1, 0, 8, 3]}
-                  borrows={[null, 6, 9, 10]}
-                  crossedA={[false, true, true, true]}
-                  borrowTriggerStep={[99, 1, 1, 1]}
-                  ansDigits={[1, 6, 1, 7]}
-                  colRevealStep={[4, 3, 3, 2]}
-                  step={sub4Step}
-                />
-                {sub4Step > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSub4Step(0)}
-                    data-no-tap="true"
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
-                  >
-                    <RotateCcw size={13} /> {tr('Replay', 'फिर देखें', 'ફરી જુઓ')}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* STAGE 3: 5-Digit Highway Difference (15,150 - 10,228 = 4,922) + No-Label 613 - 154 */}
-          {stage === 3 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col gap-6 items-center justify-center pb-6">
-              <div className="text-center max-w-3xl space-y-1.5">
-                <span className="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-sm font-extrabold">
-                  {tr('5-Digit Subtraction · World Longest Roads', '5 अंकों का घटाव · विश्व की सबसे लंबी सड़कें', '5 અંકની બાદબાકી · વિશ્વના સૌથી લાંબા રસ્તા')}
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tabular-nums">
-                  {tr('Talon–Sagres (15,150 km) vs Cairo–Cape Town (10,228 km)', 'टैलन–साग्रेस (15,150 किमी) बनाम काहिरा–केप टाउन (10,228 किमी)', 'ટેલન (15,150 કિમી) વિ. કૈરો–કેપ ટાઉન (10,228 કિમી)')}
-                </h2>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-8 lg:gap-12">
-                <OliveWorkedSubBox
-                  headers={['TTh', 'Th', 'H', 'T', 'O']}
-                  rowA={[1, 5, 1, 5, 0]}
-                  rowB={[1, 0, 2, 2, 8]}
-                  borrows={[null, 4, 11, 4, 10]}
-                  crossedA={[false, true, true, true, true]}
-                  borrowTriggerStep={[99, 3, 3, 1, 1]}
-                  ansDigits={[0, 4, 9, 2, 2]}
-                  colRevealStep={[4, 4, 3, 2, 1]}
-                  step={sub5Step}
-                />
-
-                {sub5Step >= 4 && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.94 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col items-center gap-2 p-4 rounded-3xl bg-slate-50 border-2 border-slate-200"
-                  >
-                    <span className="text-xs font-black text-rose-700">
-                      {tr('Without Labels Example (613 − 154):', 'बिना शीर्षक के उदाहरण (613 − 154):', 'H/T/O વગર ઉદાહરણ (613 − 154):')}
-                    </span>
-                    <OliveWorkedSubBox
-                      rowA={[6, 1, 3]}
-                      rowB={[1, 5, 4]}
-                      borrows={[5, 10, 13]}
-                      crossedA={[true, true, true]}
-                      borrowTriggerStep={[0, 0, 0]}
-                      ansDigits={[4, 5, 9]}
-                      colRevealStep={[0, 0, 0]}
-                      step={4}
-                    />
-                  </motion.div>
-                )}
-              </div>
-
-              {sub5Step >= 4 && (
-                <div className="px-5 py-2.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-base sm:text-lg tabular-nums">
-                  15,150 − 10,228 = 4,922 km {tr('longer!', 'अधिक लंबा!', 'વધુ લાંબો!')} ✓
+              {portStep >= 2 && (
+                <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center justify-between">
+                  <span className="text-sm font-semibold text-emerald-800">
+                    {tr('Left to Chennai:', 'चेन्नई तक बाकी:', 'ચેન્નાઈ સુધી બાકી:')}
+                  </span>
+                  <span className="text-xl font-bold text-emerald-950 tabular-nums">
+                    2,700 − 1,083 = ? km
+                  </span>
                 </div>
               )}
             </div>
-          )}
+          </div>
+        </div>
+      )}
 
-          {/* STAGE 4: Let Us Solve Q1 (a..f) — Interactive No-Label Olive Grid + Borrow Ovals + Reset + Check + Cartoon Calculator */}
-          {stage === 4 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-10 pb-6">
-              <div data-no-tap="true" className="flex-1 flex flex-col items-center lg:items-start gap-4 w-full">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 text-sm font-extrabold">
-                    {tr(`Let Us Solve · Q1 ${curTask.tag}`, `आओ हल करें · प्र.1 ${curTask.tag}`, `ચાલો ઉકેલીએ · પ્ર.1 ${curTask.tag}`)}
-                  </span>
+      {stage === 2 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {tr(
+              'Subtract 1,083 from 2,700 to find the remaining distance from Cochin to Chennai:',
+              'कोच्चि से चेन्नई की बाकी दूरी निकालने के लिए 2,700 में से 1,083 घटाएँ:',
+              'કોચીનથી ચેન્નાઈનું બાકી અંતર શોધવા 2,700 માંથી 1,083 બાદ કરો:'
+            )}
+          </QuestionHeader>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {SOLVE_Q1.map((q, idx) => {
-                      const solved = isTaskSolved(q);
+          <StepDots total={6} current={sub4Step} onSelect={setSub4Step} />
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-12">
+            <div className="max-w-md space-y-2 text-[17px] font-medium">
+              <div className="text-2xl font-bold text-slate-900 tabular-nums">
+                2,700 km − 1,083 km = ?
+              </div>
+
+              {sub4Step >= 1 && (
+                <div className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-950">
+                  {tr(
+                    'Regroup 7 Hundreds → 6 H, 9 T, 10 O so you can subtract without getting stuck on zeros!',
+                    '7 सैकड़ा को 6 सैकड़ा + 9 दहाई + 10 इकाई में बदलें ताकि शून्य में आसानी से घट सके!',
+                    '7 સોને 6 સો + 9 દશક + 10 એકમમાં ફેરવો!'
+                  )}
+                </div>
+              )}
+              {sub4Step >= 2 && (
+                <div className="px-4 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-950 tabular-nums">
+                  O: 10 − 3 = 7
+                </div>
+              )}
+              {sub4Step >= 3 && (
+                <div className="px-4 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 tabular-nums">
+                  T: 9 − 8 = 1
+                </div>
+              )}
+              {sub4Step >= 4 && (
+                <div className="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-950 tabular-nums">
+                  H: 6 − 0 = 6
+                </div>
+              )}
+              {sub4Step >= 5 && (
+                <div className="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold tabular-nums">
+                  Th: 2 − 1 = 1 → 1,617 km! (Check: 1,083 + 1,617 = 2,700)
+                </div>
+              )}
+            </div>
+
+            <OliveWorkedSubBox
+              headers={['Th', 'H', 'T', 'O']}
+              rowA={[2, 7, 0, 0]}
+              rowB={[1, 0, 8, 3]}
+              borrows={[null, 6, 9, 10]}
+              crossedA={[false, true, true, true]}
+              borrowTriggerStep={[99, 1, 1, 1]}
+              ansDigits={[1, 6, 1, 7]}
+              colRevealStep={[5, 4, 3, 2]}
+              step={sub4Step}
+            />
+          </div>
+        </div>
+      )}
+
+      {stage === 3 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {tr(
+              'Find the difference between Talon–Sagres Road (15,150 km) and Cairo–Cape Town Highway (10,228 km), and subtract 613 − 154 without labels:',
+              'टैलन–साग्रेस (15,150 किमी) और काहिरा–केप टाउन (10,228 किमी) के बीच अंतर निकालें, और बिना शीर्षक 613 − 154 देखें:',
+              'ટેલન–સાગ્રેસ (15,150 કિમી) અને કૈરો–કેપ ટાઉન (10,228 કિમી) નો તફાવત અને 613 − 154 જુઓ:'
+            )}
+          </QuestionHeader>
+
+          <StepDots total={5} current={sub5Step} onSelect={setSub5Step} />
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10">
+            <OliveWorkedSubBox
+              headers={['TTh', 'Th', 'H', 'T', 'O']}
+              rowA={[1, 5, 1, 5, 0]}
+              rowB={[1, 0, 2, 2, 8]}
+              borrows={[null, 4, 11, 4, 10]}
+              crossedA={[false, true, true, true, true]}
+              borrowTriggerStep={[99, 3, 3, 1, 1]}
+              ansDigits={[0, 4, 9, 2, 2]}
+              colRevealStep={[4, 4, 3, 2, 1]}
+              step={sub5Step}
+            />
+
+            {sub5Step >= 4 && (
+              <div className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-white/75 border border-slate-200">
+                <span className="text-base font-bold text-rose-700">
+                  {tr('Example — Total / Difference (613 − 154 = 459):', 'उदाहरण — कुल / अंतर (613 − 154 = 459):', 'ઉદાહરણ — કુલ / તફાવત (613 − 154 = 459):')}
+                </span>
+                <OliveWorkedSubBox
+                  rowA={[6, 1, 3]}
+                  rowB={[1, 5, 4]}
+                  borrows={[5, 10, 13]}
+                  crossedA={[true, true, true]}
+                  borrowTriggerStep={[0, 0, 0]}
+                  ansDigits={[4, 5, 9]}
+                  colRevealStep={[0, 0, 0]}
+                  step={4}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {stage === 4 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <QuestionHeader>
+              {tr(
+                `Let Us Solve Q1 ${curTask.tag}: Subtract ${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()}`,
+                `आओ हल करें प्र.1 ${curTask.tag}: ${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()} घटाएँ`,
+                `ચાલો ઉકેલીએ પ્ર.1 ${curTask.tag}: ${curTask.a.toLocaleString()} − ${curTask.b.toLocaleString()} બાદ કરો`
+              )}
+            </QuestionHeader>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {SOLVE_Q1.map((q, idx) => {
+                const solved = isTaskSolved(q);
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => setSolveIdx(idx)}
+                    className={`px-3 py-1 rounded-full text-sm font-semibold border cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                      idx === solveIdx
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : solved
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    1{q.tag} {solved && <Check size={13} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10">
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center">
+                <span className="text-3xl font-bold text-slate-800 mr-2.5 mt-10">−</span>
+                <div className="relative bg-[#D8E2C8] border-2 border-slate-800 rounded-md overflow-hidden shadow-sm">
+                  <div className="absolute right-0 top-0 bottom-0 w-1 bg-amber-500 z-10 pointer-events-none" />
+
+                  <div
+                    style={{
+                      gridTemplateColumns: `repeat(${curTask.cols}, minmax(52px, 64px))`,
+                    }}
+                    className="grid text-center tabular-nums"
+                  >
+                    {Array.from({ length: curTask.cols }, (_, col) => {
+                      const sKey = `borrow-${col}`;
+                      const arr = getSlotArr(curTask.id, sKey);
+                      const isHover = dragDigit?.hover === sKey;
+                      const isAct = activeSlot === sKey && arr.length === 0;
+                      const borrowOk = curBorrowEval.colOk[col];
+                      const showBorrowState = isCurChecked && curBorrowEval.anyBorrowInput;
                       return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => setSolveIdx(idx)}
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold border cursor-pointer inline-flex items-center gap-1 transition ${
-                            idx === solveIdx
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : solved
-                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                : 'bg-white border-slate-200 text-slate-600'
-                          }`}
+                        <div
+                          key={sKey}
+                          className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-b-2 border-slate-700 py-1.5 px-1 flex items-center justify-center`}
                         >
-                          1{q.tag} {solved && <Check size={12} />}
-                        </button>
+                          <div
+                            ref={(el) => {
+                              slotRefs.current[sKey] = el;
+                            }}
+                            onPointerDown={() => setActiveSlot(sKey)}
+                            style={{ touchAction: 'none' }}
+                            className={`w-12 h-7 rounded-full border-2 flex items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                              isHover
+                                ? 'border-blue-600 bg-blue-100 ring-2 ring-blue-300'
+                                : showBorrowState
+                                  ? borrowOk
+                                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                                    : 'border-rose-500 bg-rose-50 text-rose-700'
+                                  : isAct
+                                    ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+                                    : 'border-fuchsia-600 bg-white/85'
+                            }`}
+                          >
+                            {arr.map((digit, dIdx) => (
+                              <button
+                                key={dIdx}
+                                type="button"
+                                onPointerDown={(e) => startDigitDrag(digit, sKey, e, dIdx)}
+                                style={{ touchAction: 'none' }}
+                                className="min-w-[18px] h-5 px-0.5 rounded-full bg-fuchsia-100 hover:bg-rose-100 text-xs font-bold text-slate-900 flex items-center justify-center cursor-grab"
+                              >
+                                {digit}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {toPaddedDigits(curTask.a, curTask.cols).map((d, col) => {
+                      const hasBorrowSlash = getSlotArr(curTask.id, `borrow-${col}`).length > 0 && d !== null;
+                      return (
+                        <div
+                          key={`na-${col}`}
+                          className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 h-10 flex items-center justify-center text-2xl font-bold`}
+                        >
+                          <span className={`relative ${hasBorrowSlash ? 'text-slate-500' : 'text-slate-900'}`}>
+                            {d ?? ''}
+                            {hasBorrowSlash && (
+                              <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span className="w-6 h-[2.5px] bg-rose-600 -rotate-45 block" />
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
+
+                    {toPaddedDigits(curTask.b, curTask.cols).map((d, col) => (
+                      <div
+                        key={`nb-${col}`}
+                        className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 border-b-2 border-slate-800 h-10 flex items-center justify-center text-2xl font-bold text-slate-900`}
+                      >
+                        {d ?? ''}
+                      </div>
+                    ))}
+
+                    {expAnsDigits.map((expD, col) => {
+                      const sKey = `ans-${col}`;
+                      const arr = getSlotArr(curTask.id, sKey);
+                      const isColOk = isColMatch(curTask, col, expD);
+                      const isHover = dragDigit?.hover === sKey;
+                      const cls = isHover
+                        ? 'bg-blue-100 border-blue-600 ring-2 ring-blue-200'
+                        : arr.length === 0
+                          ? activeSlot === sKey
+                            ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-200'
+                            : 'bg-white/90 border-slate-400'
+                          : isCurChecked
+                            ? isColOk
+                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                              : 'bg-rose-50 border-rose-500 text-rose-700'
+                            : activeSlot === sKey
+                              ? 'bg-sky-50 border-blue-500 ring-2 ring-blue-100'
+                              : 'bg-sky-50 border-sky-500';
+
+                      return (
+                        <div
+                          key={sKey}
+                          className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 border-b-4 border-double border-slate-800 h-13 flex items-center justify-center p-1`}
+                        >
+                          <div
+                            ref={(el) => {
+                              slotRefs.current[sKey] = el;
+                            }}
+                            onPointerDown={() => setActiveSlot(sKey)}
+                            style={{ touchAction: 'none' }}
+                            className={`w-full h-9 rounded border-2 px-0.5 flex items-center justify-center gap-0.5 cursor-pointer transition-colors ${cls}`}
+                          >
+                            {arr.map((digit, dIdx) => (
+                              <button
+                                key={dIdx}
+                                type="button"
+                                onPointerDown={(e) => startDigitDrag(digit, sKey, e, dIdx)}
+                                style={{ touchAction: 'none' }}
+                                className={`rounded font-bold flex items-center justify-center cursor-grab active:cursor-grabbing ${
+                                  arr.length === 2 ? 'w-5 h-6 text-xs bg-white border border-slate-300' : 'w-7 h-7 text-lg bg-white/90'
+                                } hover:bg-rose-50`}
+                              >
+                                {digit}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
-
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">
-                  {curTask.a.toLocaleString()} − {curTask.b.toLocaleString()} = ?
-                </h2>
-
-                {/* Interactive No-Label Olive Subtraction Grid with Right-Wall Guide */}
-                <div className="flex items-center">
-                  <span className="text-4xl font-black text-slate-800 mr-2.5 mt-12">−</span>
-                  <div className="relative bg-[#D8E2C8] border-[2.5px] border-slate-800 shadow-md rounded-md overflow-hidden">
-                    <div className="absolute right-0 top-0 bottom-0 w-1 bg-amber-500 z-10 pointer-events-none" />
-
-                    <div
-                      style={{
-                        gridTemplateColumns: `repeat(${curTask.cols}, minmax(54px, 66px))`,
-                      }}
-                      className="grid text-center"
-                    >
-                      {/* Top Interactive Borrow Ovals (ALL columns hold 1-2 digits like 10, 12, 13!) */}
-                      {Array.from({ length: curTask.cols }, (_, col) => {
-                        const sKey = `borrow-${col}`;
-                        const arr = getSlotArr(curTask.id, sKey);
-                        const isHover = dragDigit?.hover === sKey;
-                        const isAct = activeSlot === sKey && arr.length === 0;
-                        return (
-                          <div
-                            key={sKey}
-                            className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-b-2 border-slate-700 py-2 px-1 flex flex-col items-center justify-center`}
-                          >
-                            <div
-                              ref={(el) => {
-                                slotRefs.current[sKey] = el;
-                              }}
-                              onPointerDown={() => setActiveSlot(sKey)}
-                              style={{ touchAction: 'none' }}
-                              className={`w-12 h-8 rounded-full border-2 flex items-center justify-center gap-0.5 cursor-pointer transition ${
-                                isHover
-                                  ? 'border-indigo-600 bg-indigo-100 ring-2 ring-indigo-300 scale-105'
-                                  : isAct
-                                    ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-200'
-                                    : 'border-fuchsia-600 bg-white/80'
-                              }`}
-                            >
-                              {arr.map((digit, dIdx) => (
-                                <button
-                                  key={dIdx}
-                                  type="button"
-                                  onPointerDown={(e) => startDigitDrag(digit, sKey, e, dIdx)}
-                                  style={{ touchAction: 'none' }}
-                                  className="min-w-[19px] h-6 px-0.5 rounded-full bg-fuchsia-100 hover:bg-rose-100 text-sm font-black text-slate-900 flex items-center justify-center cursor-grab"
-                                >
-                                  {digit}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {/* Top Number A */}
-                      {toPaddedDigits(curTask.a, curTask.cols).map((d, col) => (
-                        <div
-                          key={`na-${col}`}
-                          className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 h-11 flex items-center justify-center text-2xl sm:text-3xl font-bold text-slate-900`}
-                        >
-                          {d ?? ''}
-                        </div>
-                      ))}
-
-                      {/* Bottom Number B aligned to Right Wall */}
-                      {toPaddedDigits(curTask.b, curTask.cols).map((d, col) => (
-                        <div
-                          key={`nb-${col}`}
-                          className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 border-b-[2.5px] border-slate-800 h-11 flex items-center justify-center text-2xl sm:text-3xl font-bold text-slate-900`}
-                        >
-                          {d ?? ''}
-                        </div>
-                      ))}
-
-                      {/* Interactive Answer Slots (Neutral until Check; Leading 0 or blank accepted cleanly) */}
-                      {expAnsDigits.map((expD, col) => {
-                        const sKey = `ans-${col}`;
-                        const arr = getSlotArr(curTask.id, sKey);
-                        const isColOk = isColMatch(curTask, col, expD);
-                        const isHover = dragDigit?.hover === sKey;
-                        const cls = isHover
-                          ? 'bg-indigo-100 border-indigo-600 ring-2 ring-indigo-200 scale-105'
-                          : arr.length === 0
-                            ? activeSlot === sKey
-                              ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-200'
-                              : 'bg-white/90 border-slate-400'
-                            : isCurChecked
-                              ? isColOk
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                                : 'bg-rose-50 border-rose-500 text-rose-700'
-                              : activeSlot === sKey
-                                ? 'bg-sky-50 border-indigo-500 ring-2 ring-indigo-100'
-                                : 'bg-sky-50 border-sky-500';
-
-                        return (
-                          <div
-                            key={sKey}
-                            className={`${col < curTask.cols - 1 ? 'border-r' : ''} border-slate-500/40 border-b-[5px] border-double border-slate-800 h-14 flex items-center justify-center p-1`}
-                          >
-                            <div
-                              ref={(el) => {
-                                slotRefs.current[sKey] = el;
-                              }}
-                              onPointerDown={() => setActiveSlot(sKey)}
-                              style={{ touchAction: 'none' }}
-                              className={`w-full h-10 rounded border-2 px-0.5 flex items-center justify-center gap-0.5 cursor-pointer transition ${cls}`}
-                            >
-                              {arr.map((digit, dIdx) => (
-                                <button
-                                  key={dIdx}
-                                  type="button"
-                                  onPointerDown={(e) => startDigitDrag(digit, sKey, e, dIdx)}
-                                  style={{ touchAction: 'none' }}
-                                  className={`rounded-md font-black flex items-center justify-center cursor-grab active:cursor-grabbing ${
-                                    arr.length === 2 ? 'w-5 h-7 text-sm bg-white border border-slate-300' : 'w-8 h-8 text-xl bg-white/85'
-                                  } hover:bg-rose-50`}
-                                >
-                                  {digit}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 0..9 Number Digit Tray */}
-                <div className="flex flex-wrap justify-center lg:justify-start gap-2 p-3 rounded-3xl bg-slate-100/90 border border-slate-200 max-w-md">
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
-                      style={{ touchAction: 'none' }}
-                      className="w-10 h-10 rounded-xl bg-white border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-black text-indigo-900 shadow-xs cursor-grab active:cursor-grabbing transition"
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Check + Reset + Next */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {anyAnsFilled && !curSolvedClean && (
-                    <button
-                      type="button"
-                      onClick={() => setCheckedMap((p) => ({ ...p, [curTask.id]: true }))}
-                      className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      <Check size={18} /> {tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')}
-                    </button>
-                  )}
-
-                  {hasAnyEntry && (
-                    <button
-                      type="button"
-                      onClick={() => resetCurrentTask(curTask.id)}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-rose-50 border-2 border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-sm font-extrabold cursor-pointer transition"
-                    >
-                      <RotateCcw size={15} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                    </button>
-                  )}
-
-                  {curSolvedClean && (
-                    <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-base tabular-nums">
-                        <Sparkles size={16} /> = {curTask.ans.toLocaleString()}!
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => (solveIdx < SOLVE_Q1.length - 1 ? setSolveIdx((i) => i + 1) : next())}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                      >
-                        {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                      </button>
-                    </motion.div>
-                  )}
-                </div>
               </div>
 
-              <div className="flex flex-col items-center">
-                <CartoonCalculator />
+              <div className="flex flex-wrap justify-center gap-1.5 p-2.5 rounded-2xl bg-white/75 border border-slate-200">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
+                    style={{ touchAction: 'none' }}
+                    className="w-10 h-10 rounded-xl bg-white border-2 border-blue-200 hover:border-blue-500 hover:bg-blue-50 text-lg font-bold text-blue-900 cursor-grab active:cursor-grabbing transition-colors tabular-nums"
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {hasAnyEntry && (
+                  <button
+                    type="button"
+                    onClick={() => resetCurrentTask(curTask.id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-base font-semibold cursor-pointer transition-colors"
+                  >
+                    <RotateCcw size={15} /> {tr('Clear Grid', 'साफ़ करें', 'સાફ કરો')}
+                  </button>
+                )}
+                {isCurChecked && !curSolvedClean && (
+                  <span className="inline-flex items-center gap-1 text-base font-semibold text-rose-700">
+                    <X size={16} /> {tr('Check red columns', 'लाल बॉक्स सुधारें', 'લાલ ખાના સુધારો')}
+                  </span>
+                )}
               </div>
             </div>
-          )}
 
-          {/* Floating Drag Ghost */}
-          {dragDigit && (
-            <div
-              style={{
-                position: 'fixed',
-                left: dragDigit.x,
-                top: dragDigit.y,
-                transform: 'translate(-50%, -50%) scale(1.15)',
-                pointerEvents: 'none',
-                zIndex: 9999,
-              }}
-              className="w-12 h-12 rounded-2xl bg-indigo-600 text-white text-2xl font-black shadow-2xl flex items-center justify-center"
-            >
-              {dragDigit.val}
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+            <CartoonCalculator />
+          </div>
+        </div>
+      )}
+
+      {dragDigit && (
+        <DragGhostPortal>
+          <div
+            style={{
+              position: 'fixed',
+              left: dragDigit.x,
+              top: dragDigit.y,
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'none',
+              zIndex: 9999,
+            }}
+            className="w-11 h-11 rounded-xl bg-blue-600 text-white text-xl font-bold shadow-xl flex items-center justify-center tabular-nums"
+          >
+            {dragDigit.val}
+          </div>
+        </DragGhostPortal>
+      )}
+
+      <BottomActionDock
+        showMiniMascot={stage > 0}
+        mascotMood={dockStatus === 'success' ? 'dance' : dockStatus === 'warning' ? 'thinking' : 'happy'}
+        status={dockStatus}
+        feedbackText={dockFeedback}
+        onPrevious={stage > 0 ? backSlide : undefined}
+        actionLabel={dockActionLabel}
+        onAction={handleDockAction}
+      />
+    </LessonStage>
   );
 };

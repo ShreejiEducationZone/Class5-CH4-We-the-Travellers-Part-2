@@ -19,6 +19,9 @@ export type TopicId =
 export interface Topic {
   id: TopicId;
   title: string;
+  sectionLabel: string;
+  partLabel: string;
+  bookPage: string;
   isSubpage?: boolean;
 }
 
@@ -33,6 +36,7 @@ export interface ChapterMeta {
 export interface AppState {
   currentTopicId: TopicId;
   completedTopics: TopicId[];
+  isChapterCompleted: boolean;
   isTeacherMode: boolean;
   revealAnswers: boolean;
   isPointerMode: boolean;
@@ -40,3 +44,10 @@ export interface AppState {
   contentZoom: number;
   language: Language;
 }
+
+export interface SlideJumpTarget {
+  topicId: TopicId;
+  slide: number;
+  nonce: number;
+}
+

@@ -220,7 +220,7 @@ export const PlaceValueStepLab: React.FC<{
             {headers.map((h) => (
               <div
                 key={h}
-                className="py-1.5 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-extrabold tracking-wide"
+                className="py-1.5 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-bold tracking-wide"
               >
                 {h}
               </div>
@@ -247,7 +247,7 @@ export const PlaceValueStepLab: React.FC<{
           return (
             <div key={`cb-${c}`} className="h-8 flex items-center justify-center">
               {showBubble && (
-                <span className="inline-flex items-center justify-center min-w-[30px] h-7 px-1.5 rounded-full bg-indigo-100 border border-indigo-400 text-indigo-800 text-xs sm:text-sm font-extrabold tabular-nums">
+                <span className="inline-flex items-center justify-center min-w-[30px] h-7 px-1.5 rounded-full bg-indigo-100 border border-indigo-400 text-indigo-800 text-xs sm:text-sm font-bold tabular-nums">
                   {mode === 'add' ? carries[c] : adjTop[c]}
                 </span>
               )}
@@ -266,7 +266,7 @@ export const PlaceValueStepLab: React.FC<{
           return (
             <div
               key={`t-${c}`}
-              className={`h-11 flex items-center justify-center rounded-xl text-xl sm:text-2xl font-extrabold tabular-nums ${
+              className={`h-11 flex items-center justify-center rounded-xl text-xl sm:text-2xl font-bold tabular-nums ${
                 crossed ? 'text-slate-400 line-through decoration-rose-500 decoration-2' : 'text-slate-800 bg-slate-50'
               }`}
             >
@@ -276,13 +276,13 @@ export const PlaceValueStepLab: React.FC<{
         })}
 
         {/* Operator + Bottom Number Row */}
-        <div className="text-xl sm:text-2xl font-black text-indigo-600">
+        <div className="text-xl sm:text-2xl font-bold text-indigo-600">
           {mode === 'add' ? '+' : '−'}
         </div>
         {botArr.map((d, c) => (
           <div
             key={`b-${c}`}
-            className="h-11 flex items-center justify-center rounded-xl bg-slate-50 text-xl sm:text-2xl font-extrabold text-slate-800 tabular-nums"
+            className="h-11 flex items-center justify-center rounded-xl bg-slate-50 text-xl sm:text-2xl font-bold text-slate-800 tabular-nums"
           >
             {d ?? ''}
           </div>
@@ -301,7 +301,7 @@ export const PlaceValueStepLab: React.FC<{
           return (
             <div
               key={`r-${c}`}
-              className={`h-12 flex items-center justify-center rounded-xl text-xl sm:text-2xl font-black tabular-nums transition ${
+              className={`h-12 flex items-center justify-center rounded-xl text-xl sm:text-2xl font-bold tabular-nums transition ${
                 isShown
                   ? 'bg-emerald-50 border border-emerald-400 text-emerald-800'
                   : 'bg-slate-100/70 border border-dashed border-slate-300 text-transparent'
@@ -630,7 +630,7 @@ export const BlackboardStepMath: React.FC<{
               {headers.map((h, c) => (
                 <div
                   key={h}
-                  className={`py-1 rounded-lg text-xs font-extrabold ${
+                  className={`py-1 rounded-lg text-xs font-bold ${
                     !isFinished && c === activeCol ? 'bg-amber-400 text-slate-950' : 'text-slate-400'
                   }`}
                 >
@@ -651,7 +651,7 @@ export const BlackboardStepMath: React.FC<{
             return (
               <div key={`ch-${c}`} className="h-7 flex items-center justify-center">
                 {(showAddCarry || showSubAdj) && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold tabular-nums">
                     {mode === 'add' ? carries[c] : workTop[c]}
                   </span>
                 )}
@@ -666,7 +666,7 @@ export const BlackboardStepMath: React.FC<{
             return (
               <div
                 key={`top-${c}`}
-                className={`h-10 flex items-center justify-center text-2xl font-black tabular-nums rounded-lg ${
+                className={`h-10 flex items-center justify-center text-2xl font-bold tabular-nums rounded-lg ${
                   !isFinished && c === activeCol ? 'bg-white/10 ring-1 ring-amber-400/70' : ''
                 } ${crossed ? 'line-through text-slate-500 decoration-rose-400 decoration-2' : 'text-white'}`}
               >
@@ -676,11 +676,11 @@ export const BlackboardStepMath: React.FC<{
           })}
 
           {/* Bottom Operand */}
-          <div className="text-2xl font-black text-amber-300">{mode === 'add' ? '+' : '−'}</div>
+          <div className="text-2xl font-bold text-amber-300">{mode === 'add' ? '+' : '−'}</div>
           {botArr.map((d, c) => (
             <div
               key={`bot-${c}`}
-              className={`h-10 flex items-center justify-center text-2xl font-black tabular-nums rounded-lg ${
+              className={`h-10 flex items-center justify-center text-2xl font-bold tabular-nums rounded-lg ${
                 !isFinished && c === activeCol ? 'bg-white/10 ring-1 ring-amber-400/70' : ''
               }`}
             >
@@ -700,11 +700,11 @@ export const BlackboardStepMath: React.FC<{
             return (
               <div
                 key={`ans-${c}`}
-                className={`h-11 flex items-center justify-center rounded-xl text-2xl font-black tabular-nums transition ${
+                className={`h-11 flex items-center justify-center rounded-xl text-2xl font-bold tabular-nums transition ${
                   doneCol
                     ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300'
                     : active
-                      ? 'bg-amber-400/25 border-2 border-amber-400 text-amber-200 animate-pulse'
+                      ? 'bg-amber-400/25 border-2 border-amber-400 text-amber-200'
                       : 'border border-dashed border-slate-700 text-slate-600'
                 }`}
               >
@@ -728,7 +728,7 @@ export const BlackboardStepMath: React.FC<{
             <button
               type="button"
               onClick={handleBorrowClick}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-md cursor-pointer animate-bounce"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md cursor-pointer transition-colors"
             >
               <Sparkles size={15} />
               {tr('Borrow 1 Ten (→ +10)', 'उधार लें (+10 जोड़ें)', 'દસકો લો (+10 ઉમેરો)')}
@@ -740,7 +740,7 @@ export const BlackboardStepMath: React.FC<{
                 key={d}
                 type="button"
                 onClick={() => handleDigitPress(d)}
-                className={`py-2 rounded-xl border-2 text-lg font-black cursor-pointer transition ${
+                className={`py-2 rounded-xl border-2 text-lg font-bold cursor-pointer transition ${
                   shakeKey === d
                     ? 'bg-rose-100 border-rose-500 text-rose-800'
                     : 'bg-white border-slate-300 text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'

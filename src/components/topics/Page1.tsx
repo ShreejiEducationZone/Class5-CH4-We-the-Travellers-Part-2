@@ -1,19 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
-import { useMascot } from '../../context/MascotContext';
+import { motion } from 'motion/react';
 import { useAppContext } from '../../context/AppContext';
-import { useDoubleTapHandler } from '../../hooks/useTapNavigation';
 import { pick, useI18n } from '../../i18n/useI18n';
-import { Mascot3D } from '../mascot/Mascot3D';
-import { StageTopBar } from '../ui/TravelVisuals';
-
-const FADE = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.98 },
-  transition: { duration: 0.25, ease: 'easeOut' as const },
-};
+import { DragGhostPortal } from '../ui/DragGhostPortal';
+import {
+  BottomActionDock,
+  LessonStage,
+  LessonTopBar,
+  OpenIntroCanvas,
+  QuestionHeader,
+} from '../ui/LessonStage';
 
 interface LText {
   en: string;
@@ -119,29 +115,26 @@ const makeInitialBalls = (p: BalancePuzzle): { left: BallItem[]; right: BallItem
   right: p.right.map((val, i) => ({ uid: `${p.id}-r-${i}`, val, tint: BALL_TINTS[(i + 4) % BALL_TINTS.length] })),
 });
 
-// 0: Hook, 1: Rule Lesson, 2..5: 2D Taraju Games (a..d)
-const TOTAL_STEPS = 2 + PUZZLES.length;
+const TOTAL_SLIDES = 2 + PUZZLES.length;
+
+const createInitialBoards = () => {
+  const init: Record<string, { left: BallItem[]; right: BallItem[]; moves: number }> = {};
+  PUZZLES.forEach((p) => {
+    init[p.id] = { ...makeInitialBalls(p), moves: 0 };
+  });
+  return init;
+};
 
 export const Page1: React.FC = () => {
-  const { setMascot, setMascotVisible, stopTimer } = useMascot();
   const { nextTopic, prevTopic, markCompleted } = useAppContext();
   const { lang, tr } = useI18n();
 
   const [stage, setStage] = useState(0);
+  const [visitedSlides, setVisitedSlides] = useState<number[]>([1]);
   const [showClue, setShowClue] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  // Stages 2..5: 2D Taraju Ball States
-  const [boards, setBoards] = useState<Record<string, { left: BallItem[]; right: BallItem[]; moves: number }>>(() => {
-    const init: Record<string, { left: BallItem[]; right: BallItem[]; moves: number }> = {};
-    PUZZLES.forEach((p) => {
-      const b = makeInitialBalls(p);
-      init[p.id] = { ...b, moves: 0 };
-    });
-    return init;
-  });
-
-  // Tap-to-select fallback & live Pointer Drag-and-Drop state
+  const [boards, setBoards] = useState(createInitialBoards);
   const [selectedBall, setSelectedBall] = useState<{ side: 'left' | 'right'; uid: string } | null>(null);
   const [dragState, setDragState] = useState<{
     ball: BallItem;
@@ -164,11 +157,14 @@ export const Page1: React.FC = () => {
     curBoard && curBoard.left.length > 0 && curBoard.right.length > 0 && sumL === sumR
   );
 
-  // Beam tilt in degrees: negative tilts left lower (heavier left), positive tilts right lower (heavier right)
   const rawDiff = sumR - sumL;
   const tiltDeg = Math.max(-14, Math.min(14, rawDiff * 1.4));
-  // Vertical offset in px along each pan chain so pans stay physically attached to tilted beam ends
   const panShiftY = Math.sin((tiltDeg * Math.PI) / 180) * 145;
+
+  const goToStage = (nextStage: number) => {
+    setStage(nextStage);
+    setVisitedSlides((prev) => (prev.includes(nextStage + 1) ? prev : [...prev, nextStage + 1]));
+  };
 
   useEffect(() => {
     setShowClue(false);
@@ -178,33 +174,11 @@ export const Page1: React.FC = () => {
   }, [stage]);
 
   useEffect(() => {
-    stopTimer();
-    if (stage <= 1) {
-      setMascotVisible(false);
-      return;
-    }
-    setMascotVisible(true);
-    if (puzzle) {
-      setMascot(
-        won ? 'dance' : 'curious',
-        won
-          ? tr('Both sums are equal! You balanced the scale!', 'दोनों तरफ का जोड़ बराबर हो गया! कमाल कर दिया!', 'બંને બાજુનો સરવાળો સરખો થઈ ગયો! સરસ!')
-          : tr(
-              'Drag any number ball from one pan to the other until both side sums match!',
-              'दोनों तरफ का जोड़ बराबर करने के लिए किसी भी गेंद को खींचकर दूसरे पलड़े में डालें!',
-              'બંને બાજુનો સરવાળો સરખો કરવા કોઈ પણ દડાને ખેંચીને બીજા પલ્લામાં મૂકો!'
-            )
-      );
-    }
-  }, [stage, puzzle, won, tr, setMascot, setMascotVisible, stopTimer]);
-
-  useEffect(() => {
-    if (stage === TOTAL_STEPS - 1 && won) {
+    if (stage === TOTAL_SLIDES - 1 && won) {
       markCompleted('page-1');
     }
   }, [stage, won, markCompleted]);
 
-  // Move a ball from `fromSide` to `toSide`, or swap if a target ball uid is supplied
   const moveOrSwapBall = (
     pId: string,
     fromSide: 'left' | 'right',
@@ -243,7 +217,6 @@ export const Page1: React.FC = () => {
     setSelectedBall(null);
   };
 
-  // Global window pointer move/up handler for crisp fluid Drag-and-Drop
   useEffect(() => {
     if (!dragState || !puzzle) return;
 
@@ -284,18 +257,14 @@ export const Page1: React.FC = () => {
       if (over && over !== dragState.fromSide) {
         moveOrSwapBall(puzzle.id, dragState.fromSide, dragState.ball.uid, over);
       } else if (!over) {
-        // If user dragged cleanly across the center midpoint into the opposite half, move smoothly
-        const midX = window.innerWidth * 0.5;
-        const dropHalf: 'left' | 'right' = e.clientX < midX ? 'left' : 'right';
-        if (Math.abs(e.clientX - dragState.x) >= 0 && dropHalf !== dragState.fromSide) {
-          // Only drop into pan hitbox when deliberately released near pan or half below center
-          const lRect = leftPanRef.current?.getBoundingClientRect();
-          const rRect = rightPanRef.current?.getBoundingClientRect();
-          if (lRect && rRect) {
-            const panMidY = (lRect.top + lRect.bottom) / 2;
-            if (Math.abs(e.clientY - panMidY) < 130) {
-              moveOrSwapBall(puzzle.id, dragState.fromSide, dragState.ball.uid, dropHalf);
-            }
+        const lRect = leftPanRef.current?.getBoundingClientRect();
+        const rRect = rightPanRef.current?.getBoundingClientRect();
+        if (lRect && rRect) {
+          const midX = (lRect.right + rRect.left) / 2;
+          const dropHalf: 'left' | 'right' = e.clientX < midX ? 'left' : 'right';
+          const panMidY = (lRect.top + lRect.bottom) / 2;
+          if (dropHalf !== dragState.fromSide && Math.abs(e.clientY - panMidY) < 130) {
+            moveOrSwapBall(puzzle.id, dragState.fromSide, dragState.ball.uid, dropHalf);
           }
         }
       }
@@ -312,403 +281,394 @@ export const Page1: React.FC = () => {
     };
   }, [dragState, puzzle]);
 
-  const clueText = puzzle ? pick(lang, puzzle.clue.en, puzzle.clue.hi, puzzle.clue.gu) : '';
-  const answerText = puzzle ? pick(lang, puzzle.answer.en, puzzle.answer.hi, puzzle.answer.gu) : '';
+  const clueText =
+    stage === 1
+      ? tr(
+          'Compare the two totals first, then swap a smaller number with a larger one.',
+          'पहले दोनों जोड़ की तुलना करें, फिर छोटी और बड़ी संख्या बदलें।',
+          'પહેલાં બંને સરવાળા સરખાવો, પછી નાની અને મોટી સંખ્યા બદલો.'
+        )
+      : puzzle
+        ? pick(lang, puzzle.clue.en, puzzle.clue.hi, puzzle.clue.gu)
+        : '';
+
+  const answerText =
+    stage === 1
+      ? tr('Both pans must have the exact same total.', 'दोनों पलड़ों का कुल जोड़ बराबर होना चाहिए।', 'બંને પલ્લાંનો સરવાળો સરખો થવો જોઈએ.')
+      : puzzle
+        ? pick(lang, puzzle.answer.en, puzzle.answer.hi, puzzle.answer.gu)
+        : '';
 
   const next = () => {
-    if (stage < TOTAL_STEPS - 1) setStage((s) => s + 1);
-    else {
+    if (stage < TOTAL_SLIDES - 1) {
+      goToStage(stage + 1);
+    } else {
       markCompleted('page-1');
       nextTopic();
     }
   };
 
   const back = () => {
-    if (stage > 0) setStage((s) => s - 1);
-    else prevTopic();
+    if (stage > 0) {
+      goToStage(stage - 1);
+    } else {
+      prevTopic();
+    }
   };
 
-  const rootTap = useDoubleTapHandler(next, back);
-
-  const resetPuzzle = () => {
-    if (!puzzle) return;
-    const init = makeInitialBalls(puzzle);
-    setBoards((prev) => ({ ...prev, [puzzle.id]: { ...init, moves: 0 } }));
+  const handleReset = () => {
+    setShowClue(false);
+    setShowAnswer(false);
     setSelectedBall(null);
+    setDragState(null);
+    if (stage === 0) {
+      setBoards(createInitialBoards());
+      setVisitedSlides([1]);
+    } else if (puzzle) {
+      const init = makeInitialBalls(puzzle);
+      setBoards((prev) => ({ ...prev, [puzzle.id]: { ...init, moves: 0 } }));
+    }
   };
+
+  const subtitle = puzzle
+    ? `${tr('Puzzle', 'पहेली', 'કોયડો')} ${pick(lang, puzzle.label.en, puzzle.label.hi, puzzle.label.gu)} · Book p. 42`
+    : 'Book p. 42';
+
+  const feedbackText =
+    stage === 0
+      ? tr('Tap Start Game to learn how the balance scale works.', 'तराज़ू का खेल शुरू करने के लिए Start Game दबाएँ।', 'ત્રાજવાની રમત શરૂ કરવા Start Game દબાવો.')
+      : stage === 1
+        ? tr('Ready to balance pairs of numbers? Continue to Puzzle (a).', 'संख्याएँ बराबर करने के लिए तैयार? पहेली (a) पर जाएँ।', 'સંખ્યાઓ સરખી કરવા તૈયાર છો? કોયડા (a) પર જાઓ.')
+        : won
+          ? tr(`Balanced! Both sums equal ${sumL} in ${curBoard?.moves ?? 0} moves.`, `बराबर हो गया! दोनों जोड़ ${sumL} हैं।`, `સરખું થઈ ગયું! બંને સરવાળા ${sumL} છે.`)
+          : tr(`Left: ${sumL} · Right: ${sumR} · Gap: ${Math.abs(sumR - sumL)} — Drag or tap two balls to swap.`, `बायाँ: ${sumL} · दायाँ: ${sumR} · अंतर: ${Math.abs(sumR - sumL)} — बदलने के लिए गेंद खींचें या टैप करें।`, `ડાબું: ${sumL} · જમણું: ${sumR} · તફાવત: ${Math.abs(sumR - sumL)} — દડા ખેંચો કે ટેપ કરો.`);
+
+  const actionLabel =
+    stage === 0
+      ? tr('Start Game', 'खेल शुरू करें', 'રમત શરૂ કરો')
+      : stage === TOTAL_SLIDES - 1
+        ? tr('Next Page', 'अगला पृष्ठ', 'આગળનું પૃષ્ઠ')
+        : tr('Next Slide', 'अगली स्लाइड', 'આગળની સ્લાઇડ');
 
   return (
-    <div
-      onClick={rootTap}
-      className="w-full h-full flex flex-col justify-between relative select-none overflow-y-auto overflow-x-hidden custom-scrollbar px-5 sm:px-10 lg:px-14 py-4 cursor-pointer"
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`p1-s${stage}`}
-          {...FADE}
-          className="w-full max-w-[1440px] mx-auto flex-1 flex flex-col justify-between gap-4"
-        >
-          <StageTopBar
-            totalSteps={TOTAL_STEPS}
-            stage={stage}
-            onBack={back}
-            onNext={next}
-            showClue={showClue}
-            setShowClue={setShowClue}
-            showAnswer={showAnswer}
-            setShowAnswer={setShowAnswer}
-            clueText={clueText}
-            answerText={answerText}
-            hideHelpers={stage <= 1}
-          />
+    <LessonStage>
+      <LessonTopBar
+        sectionLabel="Chapter 4"
+        partLabel="Making Sums Equal"
+        subtitle={subtitle}
+        totalSlides={TOTAL_SLIDES}
+        currentSlide={stage + 1}
+        visitedSlides={visitedSlides}
+        onSelectSlide={(n) => goToStage(n - 1)}
+        showClue={showClue}
+        onToggleClue={() => setShowClue((c) => !c)}
+        showAnswer={showAnswer}
+        onToggleAnswer={() => setShowAnswer((a) => !a)}
+        onReset={handleReset}
+        clueText={clueText}
+        answerText={answerText}
+      />
 
-          {/* STAGE 0: Clean Big Mascot + Invitation Question ONLY */}
-          {stage === 0 && (
-            <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 pb-10">
-              <div data-no-tap="true" className="shrink-0">
-                <Mascot3D mood="wave" width={290} height={310} />
-              </div>
-              <div className="max-w-xl text-center md:text-left space-y-6">
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                  {tr(
-                    'Would you like to play an interesting game?',
-                    'क्या तुम एक मज़ेदार खेल खेलना चाहोगे?',
-                    'શું તું એક રસપ્રદ રમત રમવા માંગે છે?'
-                  )}
-                </h1>
-                <button
-                  type="button"
-                  onClick={next}
-                  data-no-tap="true"
-                  className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-lg font-extrabold shadow-lg cursor-pointer transition"
-                >
-                  {tr('Yes, Let’s Play', 'हाँ, चलो खेलें', 'હા, ચાલો રમીએ')}
-                  <ArrowRight size={20} />
-                </button>
-              </div>
-            </div>
+      {stage === 0 && (
+        <OpenIntroCanvas
+          mood="wave"
+          headline={tr(
+            'Would you like to play an interesting game?',
+            'क्या तुम एक मज़ेदार खेल खेलना चाहोगे?',
+            'શું તું એક રસપ્રદ રમત રમવા માંગે છે?'
           )}
+          body={tr(
+            'Look carefully at the two groups of numbers and their sums. Interchange pairs of numbers between the two groups to make their sums equal using the least number of moves!',
+            'दोनों समूहों की संख्याओं और उनके जोड़ को ध्यान से देखो। कम से कम चालों में दोनों समूहों के जोड़ बराबर करने के लिए संख्याओं की अदला-बदली करो!',
+            'બંને જૂથોની સંખ્યાઓ અને તેમના સરવાળાને ધ્યાનથી જુઓ. ઓછામાં ઓછી ચાલમાં બંને જૂથોનો સરવાળો સરખો કરવા સંખ્યાઓની અદલાબદલી કરો!'
+          )}
+        />
+      )}
 
-          {/* STAGE 1: Simple Rule Explanation by Mascot + Animated Mini Taraju (Tap Anywhere -> Game) */}
-          {stage === 1 && (
-            <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-20 pb-8 px-2">
-              <div className="flex flex-col items-center justify-center gap-1 shrink-0">
-                <Mascot3D mood="happy" width={235} height={240} />
-                {/* Continuously tilting mini 2D Taraju directly below Mascot */}
-                <div className="w-[240px] h-[125px] -mt-4 pointer-events-none">
-                  <svg viewBox="0 0 240 125" className="w-full h-full overflow-visible">
-                    <rect x="74" y="114" width="92" height="8" rx="4" fill="#78350F" />
-                    <path d="M 88 114 L 152 114 L 140 102 L 100 102 Z" fill="#92400E" />
-                    <rect x="115" y="16" width="10" height="88" rx="5" fill="#B45309" />
-                    <circle cx="120" cy="16" r="7" fill="#D97706" />
-                    <motion.g
-                      animate={{ rotate: [-11, 11, -11] }}
-                      transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                      style={{ transformOrigin: '120px 16px' }}
-                    >
-                      <rect x="34" y="12" width="172" height="7" rx="3.5" fill="#D97706" />
-                      {/* Left String & Pan */}
-                      <line x1="42" y1="18" x2="24" y2="62" stroke="#94A3B8" strokeWidth="2" />
-                      <line x1="42" y1="18" x2="60" y2="62" stroke="#94A3B8" strokeWidth="2" />
-                      <path d="M 18 62 Q 42 84 66 62 Z" fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" />
-                      <circle cx="35" cy="60" r="6" fill="#F43F5E" />
-                      <circle cx="49" cy="60" r="6" fill="#3B82F6" />
+      {stage === 1 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {tr(
+              'Make Both Sides Equal: Move or interchange numbered balls between the left and right pans until both sums match.',
+              'दोनों पलड़ों को बराबर करो: बाएँ और दाएँ पलड़े के बीच नंबर वाली गेंदें बदलकर दोनों तरफ़ का जोड़ बराबर करें।',
+              'બંને પલ્લાં સરખાં કરો: ડાબા અને જમણા પલ્લા વચ્ચે નંબરવાળા દડા બદલીને બંને બાજુનો સરવાળો સરખો કરો.'
+            )}
+          </QuestionHeader>
 
-                      {/* Right String & Pan */}
-                      <line x1="198" y1="18" x2="180" y2="62" stroke="#94A3B8" strokeWidth="2" />
-                      <line x1="198" y1="18" x2="216" y2="62" stroke="#94A3B8" strokeWidth="2" />
-                      <path d="M 174 62 Q 198 84 222 62 Z" fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" />
-                      <circle cx="191" cy="60" r="6" fill="#10B981" />
-                      <circle cx="205" cy="60" r="6" fill="#F59E0B" />
-                    </motion.g>
-                  </svg>
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-16 px-4">
+            <div className="w-[300px] h-[170px] shrink-0">
+              <svg viewBox="0 0 240 135" className="w-full h-full overflow-visible">
+                <rect x="74" y="114" width="92" height="8" rx="4" fill="#78350F" />
+                <path d="M 88 114 L 152 114 L 140 102 L 100 102 Z" fill="#92400E" />
+                <rect x="115" y="16" width="10" height="88" rx="5" fill="#B45309" />
+                <circle cx="120" cy="16" r="7" fill="#D97706" />
+                <motion.g
+                  animate={{ rotate: [-10, 10, -10] }}
+                  transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                  style={{ transformOrigin: '120px 16px' }}
+                >
+                  <rect x="34" y="12" width="172" height="7" rx="3.5" fill="#D97706" />
+                  <line x1="42" y1="18" x2="24" y2="62" stroke="#94A3B8" strokeWidth="2" />
+                  <line x1="42" y1="18" x2="60" y2="62" stroke="#94A3B8" strokeWidth="2" />
+                  <path d="M 18 62 Q 42 84 66 62 Z" fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" />
+                  <circle cx="35" cy="60" r="6" fill="#F43F5E" />
+                  <circle cx="49" cy="60" r="6" fill="#3B82F6" />
+
+                  <line x1="198" y1="18" x2="180" y2="62" stroke="#94A3B8" strokeWidth="2" />
+                  <line x1="198" y1="18" x2="216" y2="62" stroke="#94A3B8" strokeWidth="2" />
+                  <path d="M 174 62 Q 198 84 222 62 Z" fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" />
+                  <circle cx="191" cy="60" r="6" fill="#10B981" />
+                  <circle cx="205" cy="60" r="6" fill="#F59E0B" />
+                </motion.g>
+              </svg>
+            </div>
+
+            <div className="max-w-lg space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-white/85 p-5 space-y-2.5">
+                <div className="text-xl font-semibold text-slate-900">
+                  {tr('How to play', 'कैसे खेलें', 'કેવી રીતે રમવું')}
                 </div>
-              </div>
-
-              <div className="max-w-2xl text-center lg:text-left space-y-6">
-                <h2 className="text-3xl sm:text-5xl font-black text-slate-900 leading-tight">
-                  {tr('Make Both Sides Equal!', 'दोनों पलड़ों को बराबर करना है!', 'બંને પલ્લાં સરખાં કરવાનાં છે!')}
-                </h2>
-                <p className="text-2xl sm:text-3xl text-slate-700 leading-snug font-bold">
+                <p className="text-[17px] text-slate-600 leading-relaxed">
                   {tr(
-                    'Inside each pan are numbered balls. Move balls between the left and right pans until the sum of numbers in both pans becomes the same!',
-                    'दोनों पलड़ों में नंबर वाली गेंदें हैं। गेंदों को एक पलड़े से दूसरे पलड़े में डालकर दोनों तरफ़ के नंबरों का जोड़ बराबर करो!',
-                    'બંને પલ્લાંમાં નંબરવાળા દડા છે. દડાને એક પલ્લામાંથી બીજા પલ્લામાં મૂકીને બંને બાજુનો સરવાળો સરખો કરો!'
+                    'Drag any numbered ball to the opposite pan, or tap one ball on the left and one on the right to interchange them.',
+                    'किसी भी गेंद को दूसरे पलड़े में खींचें, या बाएँ और दाएँ से एक-एक गेंद टैप करके बदलें।',
+                    'કોઈ પણ દડાને બીજા પલ્લામાં ખેંચો, અથવા ડાબે અને જમણેથી એક-એક દડો ટેપ કરીને બદલો.'
                   )}
                 </p>
               </div>
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/80 px-5 py-4 text-[17px] font-medium text-blue-950 leading-relaxed">
+                {tr(
+                  'Tip: Find the difference between the two sums, then swap two numbers that are half that difference apart!',
+                  'सुझाव: दोनों जोड़ का अंतर निकालें और उसके आधे अंतर वाली दो संख्याएँ बदलें!',
+                  'ટિપ: બંને સરવાળાનો તફાવત શોધો અને તેના અડધા તફાવતવાળી બે સંખ્યાઓ બદલો!'
+                )}
+              </div>
             </div>
-          )}
+          </div>
+        </div>
+      )}
 
-          {/* STAGES 2..5: 2D Taraju Game (a, b, c, d) with Drag-and-Drop Balls & Side Sums */}
-          {puzzle && curBoard && (
-            <div className="flex-1 w-full flex flex-col items-center justify-center gap-2 pb-4 relative">
-              {/* Top Minimal Status Strip */}
-              <div className="flex flex-wrap items-center justify-center gap-3" data-no-tap="true">
-                <span className="px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-extrabold">
-                  {tr('Making Sums Equal', 'जोड़ बराबर करो', 'સરવાળો સરખો કરો')} {pick(lang, puzzle.label.en, puzzle.label.hi, puzzle.label.gu)}
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-slate-500">
-                  {tr('Drag balls between pans (or tap 2 balls to swap)', 'गेंदों को खींचकर दूसरे पलड़े में डालें (या टैप करें)', 'દડાને ખેંચીને બીજા પલ્લામાં મૂકો (અથવા ટેપ કરો)')}
-                </span>
-                {curBoard.moves > 0 && (
-                  <button
-                    type="button"
-                    onClick={resetPuzzle}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-600 cursor-pointer"
-                  >
-                    <RotateCcw size={12} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                  </button>
-                )}
+      {puzzle && curBoard && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between py-1">
+          <QuestionHeader>
+            {tr(
+              `(${puzzle.id}) Interchange pairs of numbers between the two groups to make their sums equal. Try to do this using the least number of moves.`,
+              `(${puzzle.id}) कम से कम चालों में दोनों समूहों के जोड़ बराबर करने के लिए संख्याओं की अदला-बदली करें।`,
+              `(${puzzle.id}) ઓછામાં ઓછી ચાલમાં બંને જૂથોના સરવાળા સરખા કરવા સંખ્યાઓની અદલાબદલી કરો.`
+            )}
+          </QuestionHeader>
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10 px-4">
+            {/* LEFT SUM */}
+            <div className="shrink-0 w-36 flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white/80 py-4 px-3">
+              <span className="text-base font-semibold text-slate-600">
+                {tr('Left Sum', 'बायाँ जोड़', 'ડાબો સરવાળો')}
+              </span>
+              <div
+                className={`text-5xl font-bold tabular-nums mt-1 ${
+                  won ? 'text-emerald-600' : 'text-rose-600'
+                }`}
+              >
+                {sumL}
               </div>
+            </div>
 
-              {/* CENTER STAGE: Left Sum  +  Tall Crisp 2D Taraju + Pans with Numbered Balls  +  Right Sum */}
-              <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-center gap-4 sm:gap-8 px-2" data-no-tap="true">
-                {/* LEFT SIDE SUM COUNTER */}
-                <div className="shrink-0 w-24 flex flex-col items-center justify-center">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                    {tr('Left Sum', 'बायाँ जोड़', 'ડાબો સરવાળો')}
-                  </span>
-                  <motion.div
-                    key={sumL}
-                    initial={{ scale: 1.15 }}
-                    animate={{ scale: 1 }}
-                    className={`text-4xl sm:text-5xl font-black tabular-nums ${
-                      won ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    {sumL}
-                  </motion.div>
-                </div>
+            {/* 2D TARAJU + PANS */}
+            <div className="relative w-[560px] h-[340px] flex items-start justify-center shrink-0">
+              <svg viewBox="0 0 540 315" className="w-full h-full overflow-visible pointer-events-none">
+                <path d="M 190 302 L 350 302 L 324 280 L 216 280 Z" fill="#92400E" />
+                <rect x="172" y="300" width="196" height="10" rx="5" fill="#78350F" />
+                <rect x="261" y="24" width="18" height="260" rx="9" fill="#B45309" />
+                <circle cx="270" cy="14" r="6" fill="#F59E0B" />
+                <circle cx="270" cy="28" r="15" fill={won ? '#10B981' : '#D97706'} />
+                <circle cx="270" cy="28" r="6.5" fill="#FEF3C7" />
 
-                {/* CENTER: TALL CRISP 2D TARAJU + HANGING PANS */}
-                <div className="relative w-full max-w-[540px] h-[300px] sm:h-[325px] flex items-start justify-center">
-                  {/* Tall SVG Stand, Upright Pillar, Top Beam & Chains */}
-                  <svg
-                    viewBox="0 0 540 315"
-                    className="w-full h-full overflow-visible pointer-events-none"
-                  >
-                    {/* Wide Base Pedestal well below pans */}
-                    <path d="M 190 302 L 350 302 L 324 280 L 216 280 Z" fill="#92400E" />
-                    <rect x="172" y="300" width="196" height="10" rx="5" fill="#78350F" />
-
-                    {/* Tall Central Upright Stick */}
-                    <rect x="261" y="24" width="18" height="260" rx="9" fill="#B45309" />
-                    {/* Decorative Brass Finial & Fulcrum Ring */}
-                    <circle cx="270" cy="14" r="6" fill="#F59E0B" />
-                    <circle cx="270" cy="28" r="15" fill={won ? '#10B981' : '#D97706'} />
-                    <circle cx="270" cy="28" r="6.5" fill="#FEF3C7" />
-
-                    {/* Tilting Top Beam */}
-                    <g
-                      style={{
-                        transform: `rotate(${tiltDeg}deg)`,
-                        transformOrigin: '270px 28px',
-                        transition: 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                      }}
-                    >
-                      <rect x="98" y="21" width="344" height="14" rx="7" fill={won ? '#059669' : '#D97706'} />
-                      <circle cx="110" cy="28" r="7.5" fill="#FEF3C7" />
-                      <circle cx="430" cy="28" r="7.5" fill="#FEF3C7" />
-                    </g>
-
-                    {/* Chains descending neatly from tilted beam tips to the tops of the two pans */}
-                    {(() => {
-                      const rad = (tiltDeg * Math.PI) / 180;
-                      const lx = 270 - 160 * Math.cos(rad);
-                      const ly = 28 - 160 * Math.sin(rad);
-                      const rx = 270 + 160 * Math.cos(rad);
-                      const ry = 28 + 160 * Math.sin(rad);
-                      const pyL = 128 - panShiftY * 0.42;
-                      const pyR = 128 + panShiftY * 0.42;
-                      return (
-                        <>
-                          <line x1={lx} y1={ly} x2={lx - 66} y2={pyL} stroke="#94A3B8" strokeWidth="3" />
-                          <line x1={lx} y1={ly} x2={lx + 66} y2={pyL} stroke="#94A3B8" strokeWidth="3" />
-                          <line x1={rx} y1={ry} x2={rx - 66} y2={pyR} stroke="#94A3B8" strokeWidth="3" />
-                          <line x1={rx} y1={ry} x2={rx + 66} y2={pyR} stroke="#94A3B8" strokeWidth="3" />
-                        </>
-                      );
-                    })()}
-                  </svg>
-
-                  {/* Hanging Interactive Left & Right Pans positioned neatly under the chains */}
-                  <div className="absolute left-0 right-0 top-[118px] sm:top-[126px] flex items-start justify-between px-2 sm:px-4 z-10 pointer-events-auto">
-                    {/* LEFT PAN */}
-                    <motion.div
-                      ref={leftPanRef}
-                      animate={{ y: -panShiftY * 0.42 }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-                      onClick={() => {
-                        if (selectedBall && selectedBall.side === 'right') {
-                          moveOrSwapBall(puzzle.id, 'right', selectedBall.uid, 'left');
-                        }
-                      }}
-                      className={`w-[42%] min-h-[116px] px-2.5 pt-2 pb-3.5 rounded-b-[44px] rounded-t-2xl border-b-[8px] border-x-2 border-t flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 transition ${
-                        dragState?.overSide === 'left' && dragState.fromSide === 'right'
-                          ? 'bg-emerald-50/95 border-emerald-500 ring-4 ring-emerald-200'
-                          : won
-                            ? 'bg-emerald-50/90 border-emerald-500 shadow-md'
-                            : 'bg-amber-50/95 border-amber-400 shadow-sm'
-                      }`}
-                    >
-                      {curBoard.left.map((ball) => {
-                        const isDraggingThis = dragState?.ball.uid === ball.uid;
-                        const isSelected = selectedBall?.uid === ball.uid;
-                        return (
-                          <button
-                            key={ball.uid}
-                            type="button"
-                            onPointerDown={(e) => {
-                              e.preventDefault();
-                              setDragState({
-                                ball,
-                                fromSide: 'left',
-                                x: e.clientX,
-                                y: e.clientY,
-                                overSide: null,
-                              });
-                            }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (selectedBall && selectedBall.side === 'right') {
-                                moveOrSwapBall(puzzle.id, 'right', selectedBall.uid, 'left', ball.uid);
-                              } else {
-                                setSelectedBall(isSelected ? null : { side: 'left', uid: ball.uid });
-                              }
-                            }}
-                            style={{ touchAction: 'none' }}
-                            className={`relative w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-br ${ball.tint} border-b-4 text-white text-base sm:text-lg font-black tabular-nums shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing transition ${
-                              isDraggingThis ? 'opacity-25 scale-90' : 'hover:scale-105'
-                            } ${isSelected ? 'ring-4 ring-indigo-500 scale-105' : ''}`}
-                          >
-                            <span className="pointer-events-none">{ball.val}</span>
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-
-                    {/* RIGHT PAN */}
-                    <motion.div
-                      ref={rightPanRef}
-                      animate={{ y: panShiftY * 0.42 }}
-                      transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-                      onClick={() => {
-                        if (selectedBall && selectedBall.side === 'left') {
-                          moveOrSwapBall(puzzle.id, 'left', selectedBall.uid, 'right');
-                        }
-                      }}
-                      className={`w-[42%] min-h-[116px] px-2.5 pt-2 pb-3.5 rounded-b-[44px] rounded-t-2xl border-b-[8px] border-x-2 border-t flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 transition ${
-                        dragState?.overSide === 'right' && dragState.fromSide === 'left'
-                          ? 'bg-emerald-50/95 border-emerald-500 ring-4 ring-emerald-200'
-                          : won
-                            ? 'bg-emerald-50/90 border-emerald-500 shadow-md'
-                            : 'bg-amber-50/95 border-amber-400 shadow-sm'
-                      }`}
-                    >
-                      {curBoard.right.map((ball) => {
-                        const isDraggingThis = dragState?.ball.uid === ball.uid;
-                        const isSelected = selectedBall?.uid === ball.uid;
-                        return (
-                          <button
-                            key={ball.uid}
-                            type="button"
-                            onPointerDown={(e) => {
-                              e.preventDefault();
-                              setDragState({
-                                ball,
-                                fromSide: 'right',
-                                x: e.clientX,
-                                y: e.clientY,
-                                overSide: null,
-                              });
-                            }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (selectedBall && selectedBall.side === 'left') {
-                                moveOrSwapBall(puzzle.id, 'left', selectedBall.uid, 'right', ball.uid);
-                              } else {
-                                setSelectedBall(isSelected ? null : { side: 'right', uid: ball.uid });
-                              }
-                            }}
-                            style={{ touchAction: 'none' }}
-                            className={`relative w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-gradient-to-br ${ball.tint} border-b-4 text-white text-base sm:text-lg font-black tabular-nums shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing transition ${
-                              isDraggingThis ? 'opacity-25 scale-90' : 'hover:scale-105'
-                            } ${isSelected ? 'ring-4 ring-indigo-500 scale-105' : ''}`}
-                          >
-                            <span className="pointer-events-none">{ball.val}</span>
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  </div>
-                </div>
-
-                {/* RIGHT SIDE SUM COUNTER */}
-                <div className="shrink-0 w-24 flex flex-col items-center justify-center">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                    {tr('Right Sum', 'दायाँ जोड़', 'જમણો સરવાળો')}
-                  </span>
-                  <motion.div
-                    key={sumR}
-                    initial={{ scale: 1.15 }}
-                    animate={{ scale: 1 }}
-                    className={`text-4xl sm:text-5xl font-black tabular-nums ${
-                      won ? 'text-emerald-600' : 'text-amber-600'
-                    }`}
-                  >
-                    {sumR}
-                  </motion.div>
-                </div>
-              </div>
-
-              {/* Minimal You Won Banner + Minimal Next Button */}
-              <div className="min-h-[60px] flex items-center justify-center gap-4 pt-2" data-no-tap="true">
-                {won ? (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex items-center gap-4"
-                  >
-                    <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-100 text-emerald-800 text-lg font-black">
-                      <Sparkles size={18} />
-                      {tr(`You Won! (${sumL} = ${sumR})`, `तुम जीत गए! (${sumL} = ${sumR})`, `તમે જીતી ગયા! (${sumL} = ${sumR})`)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={next}
-                      className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                    </button>
-                  </motion.div>
-                ) : (
-                  <span className="text-sm font-bold text-slate-400">
-                    {tr(`Difference: ${Math.abs(sumR - sumL)}`, `अंतर: ${Math.abs(sumR - sumL)}`, `તફાવત: ${Math.abs(sumR - sumL)}`)}
-                  </span>
-                )}
-              </div>
-
-              {/* Floating Drag Ghost following Pointer */}
-              {dragState && (
-                <div
+                <g
                   style={{
-                    position: 'fixed',
-                    left: dragState.x,
-                    top: dragState.y,
-                    transform: 'translate(-50%, -50%) scale(1.15)',
-                    pointerEvents: 'none',
-                    zIndex: 9999,
+                    transform: `rotate(${tiltDeg}deg)`,
+                    transformOrigin: '270px 28px',
+                    transition: 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)',
                   }}
-                  className={`w-14 h-14 rounded-full bg-gradient-to-br ${dragState.ball.tint} border-b-4 text-white text-xl font-black tabular-nums shadow-2xl flex items-center justify-center`}
                 >
-                  {dragState.ball.val}
-                </div>
-              )}
+                  <rect x="98" y="21" width="344" height="14" rx="7" fill={won ? '#059669' : '#D97706'} />
+                  <circle cx="110" cy="28" r="7.5" fill="#FEF3C7" />
+                  <circle cx="430" cy="28" r="7.5" fill="#FEF3C7" />
+                </g>
+
+                {(() => {
+                  const rad = (tiltDeg * Math.PI) / 180;
+                  const lx = 270 - 160 * Math.cos(rad);
+                  const ly = 28 - 160 * Math.sin(rad);
+                  const rx = 270 + 160 * Math.cos(rad);
+                  const ry = 28 + 160 * Math.sin(rad);
+                  const pyL = 128 - panShiftY * 0.42;
+                  const pyR = 128 + panShiftY * 0.42;
+                  return (
+                    <>
+                      <line x1={lx} y1={ly} x2={lx - 66} y2={pyL} stroke="#94A3B8" strokeWidth="3" />
+                      <line x1={lx} y1={ly} x2={lx + 66} y2={pyL} stroke="#94A3B8" strokeWidth="3" />
+                      <line x1={rx} y1={ry} x2={rx - 66} y2={pyR} stroke="#94A3B8" strokeWidth="3" />
+                      <line x1={rx} y1={ry} x2={rx + 66} y2={pyR} stroke="#94A3B8" strokeWidth="3" />
+                    </>
+                  );
+                })()}
+              </svg>
+
+              <div className="absolute left-0 right-0 top-[130px] flex items-start justify-between px-4 z-10 pointer-events-auto">
+                {/* LEFT PAN */}
+                <motion.div
+                  ref={leftPanRef}
+                  animate={{ y: -panShiftY * 0.42 }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+                  onClick={() => {
+                    if (selectedBall && selectedBall.side === 'right') {
+                      moveOrSwapBall(puzzle.id, 'right', selectedBall.uid, 'left');
+                    }
+                  }}
+                  className={`w-[42%] min-h-[118px] px-2.5 pt-2.5 pb-3.5 rounded-b-[44px] rounded-t-2xl border-b-[8px] border-x-2 border-t flex flex-wrap items-center justify-center gap-2 transition-colors ${
+                    dragState?.overSide === 'left' && dragState.fromSide === 'right'
+                      ? 'bg-emerald-50/95 border-emerald-500 ring-4 ring-emerald-200'
+                      : won
+                        ? 'bg-emerald-50/90 border-emerald-500 shadow-sm'
+                        : 'bg-amber-50/95 border-amber-400 shadow-sm'
+                  }`}
+                >
+                  {curBoard.left.map((ball) => {
+                    const isDraggingThis = dragState?.ball.uid === ball.uid;
+                    const isSelected = selectedBall?.uid === ball.uid;
+                    return (
+                      <button
+                        key={ball.uid}
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setDragState({
+                            ball,
+                            fromSide: 'left',
+                            x: e.clientX,
+                            y: e.clientY,
+                            overSide: null,
+                          });
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (selectedBall && selectedBall.side === 'right') {
+                            moveOrSwapBall(puzzle.id, 'right', selectedBall.uid, 'left', ball.uid);
+                          } else {
+                            setSelectedBall(isSelected ? null : { side: 'left', uid: ball.uid });
+                          }
+                        }}
+                        style={{ touchAction: 'none' }}
+                        className={`relative w-12 h-12 rounded-full bg-gradient-to-br ${ball.tint} border-b-4 text-white text-lg font-bold tabular-nums shadow-sm flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+                          isDraggingThis ? 'opacity-25' : 'hover:opacity-95'
+                        } ${isSelected ? 'ring-4 ring-blue-500' : ''}`}
+                      >
+                        <span className="pointer-events-none">{ball.val}</span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+
+                {/* RIGHT PAN */}
+                <motion.div
+                  ref={rightPanRef}
+                  animate={{ y: panShiftY * 0.42 }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+                  onClick={() => {
+                    if (selectedBall && selectedBall.side === 'left') {
+                      moveOrSwapBall(puzzle.id, 'left', selectedBall.uid, 'right');
+                    }
+                  }}
+                  className={`w-[42%] min-h-[118px] px-2.5 pt-2.5 pb-3.5 rounded-b-[44px] rounded-t-2xl border-b-[8px] border-x-2 border-t flex flex-wrap items-center justify-center gap-2 transition-colors ${
+                    dragState?.overSide === 'right' && dragState.fromSide === 'left'
+                      ? 'bg-emerald-50/95 border-emerald-500 ring-4 ring-emerald-200'
+                      : won
+                        ? 'bg-emerald-50/90 border-emerald-500 shadow-sm'
+                        : 'bg-amber-50/95 border-amber-400 shadow-sm'
+                  }`}
+                >
+                  {curBoard.right.map((ball) => {
+                    const isDraggingThis = dragState?.ball.uid === ball.uid;
+                    const isSelected = selectedBall?.uid === ball.uid;
+                    return (
+                      <button
+                        key={ball.uid}
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setDragState({
+                            ball,
+                            fromSide: 'right',
+                            x: e.clientX,
+                            y: e.clientY,
+                            overSide: null,
+                          });
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (selectedBall && selectedBall.side === 'left') {
+                            moveOrSwapBall(puzzle.id, 'left', selectedBall.uid, 'right', ball.uid);
+                          } else {
+                            setSelectedBall(isSelected ? null : { side: 'right', uid: ball.uid });
+                          }
+                        }}
+                        style={{ touchAction: 'none' }}
+                        className={`relative w-12 h-12 rounded-full bg-gradient-to-br ${ball.tint} border-b-4 text-white text-lg font-bold tabular-nums shadow-sm flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+                          isDraggingThis ? 'opacity-25' : 'hover:opacity-95'
+                        } ${isSelected ? 'ring-4 ring-blue-500' : ''}`}
+                      >
+                        <span className="pointer-events-none">{ball.val}</span>
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              </div>
             </div>
+
+            {/* RIGHT SUM */}
+            <div className="shrink-0 w-36 flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white/80 py-4 px-3">
+              <span className="text-base font-semibold text-slate-600">
+                {tr('Right Sum', 'दायाँ जोड़', 'જમણો સરવાળો')}
+              </span>
+              <div
+                className={`text-5xl font-bold tabular-nums mt-1 ${
+                  won ? 'text-emerald-600' : 'text-amber-600'
+                }`}
+              >
+                {sumR}
+              </div>
+            </div>
+          </div>
+
+          {dragState && (
+            <DragGhostPortal>
+              <div
+                style={{
+                  position: 'fixed',
+                  left: dragState.x,
+                  top: dragState.y,
+                  transform: 'translate(-50%, -50%)',
+                  pointerEvents: 'none',
+                  zIndex: 9999,
+                }}
+                className={`w-14 h-14 rounded-full bg-gradient-to-br ${dragState.ball.tint} border-b-4 text-white text-xl font-bold tabular-nums shadow-xl flex items-center justify-center`}
+              >
+                {dragState.ball.val}
+              </div>
+            </DragGhostPortal>
           )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+        </div>
+      )}
+
+      <BottomActionDock
+        showMiniMascot={stage > 0}
+        mascotMood={won ? 'dance' : stage === 1 ? 'happy' : 'curious'}
+        status={won ? 'success' : 'info'}
+        feedbackText={feedbackText}
+        onPrevious={stage > 0 ? back : undefined}
+        actionLabel={actionLabel}
+        onAction={next}
+      />
+    </LessonStage>
   );
 };

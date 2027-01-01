@@ -47,7 +47,7 @@ export const QuizScreen: React.FC<{
       <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
         <PdfBadge page={pdf} note={pdfNote} />
         <StepDots total={total} current={current} />
-        <span className="text-sm font-bold uppercase tracking-widest text-slate-400">{step}</span>
+        <span className="text-sm font-semibold text-slate-500">{step}</span>
       </div>
 
       <Title>{title}</Title>

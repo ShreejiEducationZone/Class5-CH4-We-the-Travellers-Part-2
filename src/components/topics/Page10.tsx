@@ -1,19 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Banknote, Check, Coins, Delete, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useMascot } from '../../context/MascotContext';
+import { motion } from 'motion/react';
+import { ArrowRight, Banknote, Check, Coins, Delete, RotateCcw, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { useDoubleTapHandler } from '../../hooks/useTapNavigation';
 import { useI18n } from '../../i18n/useI18n';
-import { Mascot3D } from '../mascot/Mascot3D';
-import { StageTopBar } from '../ui/TravelVisuals';
-
-const FADE = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.98 },
-  transition: { duration: 0.25, ease: 'easeOut' as const },
-};
+import { DragGhostPortal } from '../ui/DragGhostPortal';
+import {
+  BottomActionDock,
+  LessonStage,
+  LessonTopBar,
+  OpenIntroCanvas,
+  QuestionHeader,
+  StepDots,
+} from '../ui/LessonStage';
 
 const NINE_FRIENDS = [
   { a: 0, b: 9, bg: 'bg-sky-100 text-sky-900' },
@@ -49,8 +47,8 @@ interface SubNineTask {
   tag: string;
   isReverse?: boolean;
   startVal: number;
-  subNote: number; // 10 or 100
-  noteStepVal: number; // startVal - subNote
+  subNote: number;
+  noteStepVal: number;
   exprLeft: string;
   exprRight: string;
   ans: number;
@@ -69,7 +67,6 @@ const NAMITA_TASKS: SubNineTask[] = [
   { id: 'r4', tag: 'Rev (d)', isReverse: true, startVal: 666, subNote: 100, noteStepVal: 566, exprLeft: '666 −', exprRight: '= 99', ans: 567 },
 ];
 
-/** Chunky Cartoon Calculator (+, −, ×, =) */
 const CartoonCalculator: React.FC = () => {
   const [display, setDisplay] = useState('0');
   const [firstOp, setFirstOp] = useState<number | null>(null);
@@ -119,113 +116,67 @@ const CartoonCalculator: React.FC = () => {
   };
 
   return (
-    <div data-no-tap="true" className="relative flex flex-col items-center select-none shrink-0 pt-3">
-      <div className="flex items-center justify-between w-40 -mb-2.5 z-0 pointer-events-none">
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
-        <div className="w-9 h-7 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
+    <div className="relative flex flex-col items-center select-none shrink-0 pt-2">
+      <div className="flex items-center justify-between w-36 -mb-2 z-0 pointer-events-none">
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[-14deg]" />
+        <div className="w-8 h-6 rounded-t-full bg-amber-300 border-4 border-amber-600 rotate-[14deg]" />
       </div>
-
-      <div className="relative z-10 w-[246px] p-4 rounded-[34px] bg-[#FFE680] border-4 border-amber-600 border-b-[10px] shadow-xl">
-        <div className="flex items-center justify-between px-2 mb-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-              <span className="w-2.5 h-1.5 border-b-2 border-slate-800 rounded-full inline-block" />
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block relative">
-                <span className="w-1 h-1 rounded-full bg-white absolute top-0.5 left-0.5" />
-              </span>
-            </div>
-            <span className="text-[11px] font-black text-amber-900">
-              {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
-            </span>
-          </div>
+      <div className="relative z-10 w-[232px] p-3.5 rounded-[30px] bg-[#FFE680] border-4 border-amber-600 border-b-[8px] shadow-md">
+        <div className="flex items-center justify-between px-1.5 mb-2">
+          <span className="text-sm font-bold text-amber-900 tabular-nums">
+            {firstOp !== null && pendingOp ? `${firstOp} ${pendingOp}` : 'Calc'}
+          </span>
           <button
             type="button"
             onClick={clear}
-            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-[11px] font-black cursor-pointer active:translate-y-0.5"
+            className="px-2.5 py-0.5 rounded-full bg-rose-500 hover:bg-rose-600 border-b-2 border-rose-700 text-white text-xs font-semibold cursor-pointer"
           >
-            AC
+            Clr
           </button>
         </div>
-
-        <div className="w-full px-3.5 py-2 rounded-2xl bg-[#E8F8E5] border-[3px] border-amber-700/70 text-right font-mono text-2xl font-black text-slate-900 tabular-nums mb-3 shadow-inner overflow-hidden">
+        <div className="w-full px-3 py-1.5 rounded-xl bg-[#E8F8E5] border-[2.5px] border-amber-700/70 text-right font-mono text-2xl font-bold text-slate-900 tabular-nums mb-2.5 overflow-hidden">
           {display}
         </div>
-
-        <div className="grid grid-cols-4 gap-2 text-lg font-black">
+        <div className="grid grid-cols-4 gap-1.5 text-base font-bold tabular-nums">
           {['7', '8', '9'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>
-            +
-          </button>
-
+          <button type="button" onClick={() => pressOp('+')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '+' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-sky-400 hover:bg-sky-500 border-sky-600 text-white'}`}>+</button>
           {['4', '5', '6'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>
-            −
-          </button>
-
+          <button type="button" onClick={() => pressOp('−')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '−' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-rose-400 hover:bg-rose-500 border-rose-600 text-white'}`}>−</button>
           {['1', '2', '3'].map((d) => (
-            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-              {d}
-            </button>
+            <button key={d} type="button" onClick={() => pressDigit(d)} className="h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">{d}</button>
           ))}
-          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-2xl border-2 border-b-4 text-xl font-black cursor-pointer active:translate-y-0.5 transition ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>
-            ×
+          <button type="button" onClick={() => pressOp('×')} className={`h-9 rounded-xl border-2 border-b-4 text-lg font-bold cursor-pointer ${pendingOp === '×' ? 'bg-amber-500 border-amber-700 text-white' : 'bg-violet-500 hover:bg-violet-600 border-violet-700 text-white'}`}>×</button>
+          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer">0</button>
+          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer" aria-label="Backspace">
+            <Delete size={14} />
           </button>
-
-          <button type="button" onClick={() => pressDigit('0')} className="col-span-2 h-9 rounded-2xl bg-white hover:bg-sky-50 border-2 border-amber-500/50 border-b-4 text-slate-800 cursor-pointer active:translate-y-0.5 transition">
-            0
-          </button>
-          <button type="button" onClick={() => setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'))} className="h-9 rounded-2xl bg-orange-200 hover:bg-orange-300 border-2 border-orange-400 border-b-4 text-orange-950 flex items-center justify-center cursor-pointer active:translate-y-0.5 transition" aria-label="Backspace">
-            <Delete size={15} />
-          </button>
-          <button type="button" onClick={pressEq} className="h-9 rounded-2xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-xl font-black cursor-pointer active:translate-y-0.5 transition">
-            =
-          </button>
+          <button type="button" onClick={pressEq} className="h-9 rounded-xl bg-emerald-400 hover:bg-emerald-500 border-2 border-emerald-600 border-b-4 text-emerald-950 text-lg font-bold cursor-pointer">=</button>
         </div>
       </div>
     </div>
   );
 };
 
-// Stages (Baby Micro-Steps Built for Weak / Low-IQ Class 5 Students!):
-// 0: Zezy Hook ("Let's Learn: Quick Sums & Differences!")
-// 1: Micro-Step 1: Meet the "9-Friends"! (0+9, 1+8, 2+7, 3+6, 4+5) — Zero stress warmup
-// 2: Micro-Step 2: Piku's 99 -> +1 & Zero-Hide Magic (1 step per tap: 32 -> 67 -> 68 & 180 -> 820)
-// 3: Piku Practice (with 9-Friends Cheat Strip + Baby Step Guide + Reset + Check + Cartoon Calculator)
-// 4: Micro-Step 3: ₹10 Note & ₹1 Coin Shopkeeper Story! (Why −9 = −10 then +1 change back!)
-// 5: Namita Practice (with Shopkeeper 2-Step Helper + Reverse Flip Helper + Reset + Check + Cartoon Calculator)
-const TOTAL_STEPS = 6;
+const TOTAL_SLIDES = 6;
 
 export const Page10: React.FC = () => {
-  const { setMascot, setMascotVisible, stopTimer } = useMascot();
   const { nextTopic, prevTopic, markCompleted } = useAppContext();
   const { tr } = useI18n();
 
   const [stage, setStage] = useState(0);
+  const [visitedSlides, setVisitedSlides] = useState<number[]>([1]);
   const [showClue, setShowClue] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  // Stage 1 warmup step (0 = reveal friends, 1 = test 3+?=9 & 2+?=9)
   const [friendStep, setFriendStep] = useState(0);
   const [warmPick3, setWarmPick3] = useState<number | null>(null);
-
-  // Stage 2 Piku micro-steps (0..3)
   const [pikuMicro, setPikuMicro] = useState(0);
-
-  // Stage 4 Namita ₹10 note micro-steps (0..3)
   const [namitaMicro, setNamitaMicro] = useState(0);
 
-  // Interactive Practice State (Stage 3 = PIKU_TASKS, Stage 5 = NAMITA_TASKS)
   const [pikuIdx, setPikuIdx] = useState(0);
   const [namitaIdx, setNamitaIdx] = useState(0);
   const [digitsMap, setDigitsMap] = useState<Record<string, number[]>>({});
@@ -244,13 +195,20 @@ export const Page10: React.FC = () => {
   }
   const [dragDigit, setDragDigit] = useState<DigitDrag | null>(null);
   const dragRef = useRef<DigitDrag | null>(null);
-  const suppressTapUntilRef = useRef<number>(0);
   const ansBoxRef = useRef<HTMLDivElement | null>(null);
 
-  const curId =
-    stage === 3 ? PIKU_TASKS[pikuIdx].id : stage === 5 ? NAMITA_TASKS[namitaIdx].id : '';
-  const curExpected =
-    stage === 3 ? PIKU_TASKS[pikuIdx].ans : stage === 5 ? NAMITA_TASKS[namitaIdx].ans : 0;
+  const goToStage = (nextStage: number) => {
+    setStage(nextStage);
+    if (nextStage === 1) setFriendStep(0);
+    if (nextStage === 2) setPikuMicro(0);
+    if (nextStage === 3) setPikuIdx(0);
+    if (nextStage === 4) setNamitaMicro(0);
+    if (nextStage === 5) setNamitaIdx(0);
+    setVisitedSlides((prev) => (prev.includes(nextStage + 1) ? prev : [...prev, nextStage + 1]));
+  };
+
+  const curId = stage === 3 ? PIKU_TASKS[pikuIdx].id : stage === 5 ? NAMITA_TASKS[namitaIdx].id : '';
+  const curExpected = stage === 3 ? PIKU_TASKS[pikuIdx].ans : stage === 5 ? NAMITA_TASKS[namitaIdx].ans : 0;
   const curDigits = digitsMap[curId] ?? [];
   const isCurChecked = Boolean(checkedMap[curId]);
   const typedNum = curDigits.length > 0 ? Number(curDigits.join('')) : null;
@@ -268,57 +226,6 @@ export const Page10: React.FC = () => {
     dragRef.current = null;
     setDragDigit(null);
   }, [stage, pikuIdx, namitaIdx]);
-
-  useEffect(() => {
-    stopTimer();
-    if (stage === 0) {
-      setMascotVisible(false);
-      return;
-    }
-    setMascotVisible(true);
-    if (stage === 1) {
-      setMascot(
-        warmPick3 === 6 ? 'dance' : 'happy',
-        tr('Memorize the 5 best friends that make 9! Look: 3 and 6 make 9!', 'इन 5 जोड़ियों को दोस्ती समझ लो जो मिलकर 9 बनाती हैं! देखो: 3 और 6 मिलकर 9!', 'આ 5 ખાસ મિત્રોને યાદ રાખો જે મળીને 9 બનાવે છે! 3 અને 6 = 9!')
-      );
-    } else if (stage === 2) {
-      setMascot(
-        pikuMicro >= 2 ? 'dance' : 'curious',
-        pikuMicro === 0
-          ? tr('Wait! Reaching 100 is hard because of carrying — let’s reach 99 first!', 'सीधे 100 बनाना कठिन लगे तो पहले 99 बनाओ — बिल्कुल आसान!', 'સીધા 100 બનાવવા કરતાં પહેલાં 99 બનાવવું બહુ સરળ છે!')
-          : pikuMicro === 1
-            ? tr('Pick the 9-Friend of 3 (6) and 2 (7) → 32 + 67 = 99!', '3 का 9-दोस्त 6 और 2 का 7 → 32 + 67 = 99 बन गया!', '3 નો 9-મિત્ર 6 અને 2 નો 7 → 32 + 67 = 99 થઈ ગયું!')
-            : pikuMicro === 2
-              ? tr('We reached 99! Just give +1 to 67 → 68 makes 100!', '99 तो बन गया, 100 के लिए बस +1 जोड़ दो → 67 + 1 = 68!', '99 થઈ ગયા! 100 માટે બસ +1 ઉમેરો → 67 + 1 = 68!')
-              : tr('Zero at the end? Hide the 0, finish the sum, then put 0 back!', 'अंत में 0 हो तो 0 छुपाकर जोड़ो और फिर 0 वापस लगा दो!', 'છેડે 0 હોય તો 0 સંતાડીને ગણો અને પછી 0 પાછો મૂકો!')
-      );
-    } else if (stage === 4) {
-      setMascot(
-        namitaMicro >= 2 ? 'dance' : 'happy',
-        namitaMicro === 0
-          ? tr('Imagine buying a ₹9 candy! Tap to pay with a ₹10 note!', 'सोचो तुम ₹9 की चॉकलेट खरीद रहे हो! ₹10 का नोट देने के लिए टैप करें!', 'વિચારો તમે ₹9 ની ચોકલેટ લો છો! ₹10 ની નોટ આપવા ટેપ કરો!')
-          : namitaMicro === 1
-            ? tr('You gave a ₹10 note → ₹67 becomes ₹57!', 'तुमने ₹10 का नोट दिया → ₹67 घटकर ₹57 बचा!', 'તમે ₹10 ની નોટ આપી → ₹67 માંથી ₹57 રહ્યા!')
-            : tr('Shopkeeper gives ₹1 coin back (+1) → 57 + 1 = ₹58!', 'दुकानदार ₹1 का सिक्का वापस देता है (+1) → 57 + 1 = ₹58!', 'દુકાનદાર ₹1 નો સિક્કો પાછો આપે (+1) → 57 + 1 = ₹58!')
-      );
-    } else {
-      if (isCurChecked) {
-        setMascot(
-          isCurRight ? 'dance' : 'thinking',
-          isCurRight
-            ? tr(`Awesome! You solved it fast: ${curExpected.toLocaleString()}!`, `शानदार! तुमने चुटकी में हल कर लिया = ${curExpected.toLocaleString()}!`, `અદ્ભુત! ચપટીમાં ઉકેલી નાખ્યું = ${curExpected.toLocaleString()}!`)
-            : tr('Look at the step-by-step Helper pill or press Reset!', 'ऊपर दी आसान मदद देखें या Reset दबाकर फिर कोशिश करें!', 'ઉપરની સરળ મદદ જુઓ અથવા Reset દબાવો!')
-        );
-      } else {
-        setMascot(
-          'curious',
-          stage === 3
-            ? tr('Use the 9-Friends strip + Step 1 & Step 2 to find the number!', 'नीचे 9-दोस्त देखकर पहले 99 बनाएँ, फिर +1 जोड़ें!', 'નીચે 9-મિત્ર જોઈ પહેલાં 99 બનાવો, પછી +1 ઉમેરો!')
-            : tr('Use the ₹10 / ₹100 Note trick step by step!', '₹10 / ₹100 के नोट वाली आसान ट्रिक से हल करें!', '₹10 / ₹100 ની નોટવાળી સરળ ટ્રિક વાપરો!')
-        );
-      }
-    }
-  }, [stage, warmPick3, pikuMicro, namitaMicro, isCurChecked, isCurRight, curExpected, tr, setMascot, setMascotVisible, stopTimer]);
 
   useEffect(() => {
     if (stage === 5 && (isCurRight || allNamitaCoreSolved)) {
@@ -344,7 +251,6 @@ export const Page10: React.FC = () => {
   };
 
   const resetCurrentTask = (taskId: string) => {
-    suppressTapUntilRef.current = Date.now() + 300;
     setCheckedMap((p) => ({ ...p, [taskId]: false }));
     setDigitsMap((p) => ({ ...p, [taskId]: [] }));
   };
@@ -355,7 +261,6 @@ export const Page10: React.FC = () => {
   const startDigitDrag = (val: number, origin: 'tray' | 'ans', e: React.PointerEvent, originIdx?: number) => {
     e.preventDefault();
     e.stopPropagation();
-    suppressTapUntilRef.current = Date.now() + 700;
     const p: DigitDrag = {
       val,
       origin,
@@ -384,7 +289,6 @@ export const Page10: React.FC = () => {
 
     const onMove = (e: PointerEvent) => {
       if (!dragRef.current) return;
-      suppressTapUntilRef.current = Date.now() + 500;
       const nextP: DigitDrag = {
         ...dragRef.current,
         x: e.clientX,
@@ -396,7 +300,6 @@ export const Page10: React.FC = () => {
     };
 
     const onUp = (e: PointerEvent) => {
-      suppressTapUntilRef.current = Date.now() + 500;
       const d = dragRef.current;
       dragRef.current = null;
       setDragDigit(null);
@@ -427,68 +330,48 @@ export const Page10: React.FC = () => {
   }, [isDragging]);
 
   const clueText =
-    stage === 3
-      ? PIKU_TASKS[pikuIdx].endsZero
-        ? tr('Zero at end? Hide 0, find friend to 100, put 0 back!', '0 को छुपाकर बाक़ी से 100 बनाओ, फिर 0 जोड़ो!', '0 સંતાડી 100 બનાવો, પછી 0 પાછો મૂકો!')
-        : tr(`9-Friends make ${PIKU_TASKS[pikuIdx].ninesCompl}, then +1!`, `9 वाले दोस्त ${PIKU_TASKS[pikuIdx].ninesCompl}, फिर +1!`, `9 ના મિત્રો ${PIKU_TASKS[pikuIdx].ninesCompl}, પછી +1!`)
-      : stage === 5
-        ? tr(`Give ₹${NAMITA_TASKS[namitaIdx].subNote} note: ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote} = ${NAMITA_TASKS[namitaIdx].noteStepVal}, +₹1 back!`, `₹${NAMITA_TASKS[namitaIdx].subNote} का नोट दो: ${NAMITA_TASKS[namitaIdx].noteStepVal}, +1 वापस!`, `₹${NAMITA_TASKS[namitaIdx].subNote} ની નોટ આપો: ${NAMITA_TASKS[namitaIdx].noteStepVal}, +1 પાછા!`)
-        : '3+6=9, 2+7=9 → 67 + 1 = 68';
+    stage === 1
+      ? tr('3 + 6 = 9! Remember the five pairs: (0,9), (1,8), (2,7), (3,6), (4,5).', '3 + 6 = 9! ये 5 जोड़ियाँ याद रखें: (0,9), (1,8), (2,7), (3,6), (4,5)।', '3 + 6 = 9! આ 5 જોડી યાદ રાખો.')
+      : stage === 3
+        ? PIKU_TASKS[pikuIdx].endsZero
+          ? tr('Zero at end? Hide 0, find friend to 100, put 0 back!', '0 को छुपाकर बाक़ी से 100 बनाओ, फिर 0 जोड़ो!', '0 સંતાડી 100 બનાવો, પછી 0 પાછો મૂકો!')
+          : tr(`9-Friends make ${PIKU_TASKS[pikuIdx].ninesCompl}, then +1!`, `9 वाले दोस्त ${PIKU_TASKS[pikuIdx].ninesCompl}, फिर +1!`, `9 ના મિત્રો ${PIKU_TASKS[pikuIdx].ninesCompl}, પછી +1!`)
+        : stage === 4
+          ? namitaMicro < 4
+            ? tr('Pay a ₹10 (or ₹100) note first, then take ₹1 back!', 'पहले ₹10 (या ₹100) का नोट दें, फिर ₹1 वापस लें!', 'પહેલાં ₹10 (કે ₹100) ની નોટ આપો, પછી ₹1 પાછો લો!')
+            : namitaMicro <= 6
+              ? tr('Flip 32 − ? = 9 to 32 − 9. Subtract 10, then add 1 back!', '32 − ? = 9 को 32 − 9 में बदलें। 10 घटाएँ, फिर 1 वापस जोड़ें!', '32 − ? = 9 ને 32 − 9 કરો. 10 બાદ કરી 1 ઉમેરો!')
+              : tr('Flip 877 − ? = 99 to 877 − 99. Subtract 100, then add 1 back!', '877 − ? = 99 को 877 − 99 में बदलें। 100 घटाएँ, फिर 1 वापस जोड़ें!', '877 − ? = 99 ને 877 − 99 કરો. 100 બાદ કરી 1 ઉમેરો!')
+          : stage === 5
+            ? tr(`Give ₹${NAMITA_TASKS[namitaIdx].subNote} note: ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote} = ${NAMITA_TASKS[namitaIdx].noteStepVal}, +₹1 back!`, `₹${NAMITA_TASKS[namitaIdx].subNote} का नोट दो: ${NAMITA_TASKS[namitaIdx].noteStepVal}, +1 वापस!`, `₹${NAMITA_TASKS[namitaIdx].subNote} ની નોટ આપો: ${NAMITA_TASKS[namitaIdx].noteStepVal}, +1 પાછા!`)
+            : '3+6=9, 2+7=9 → 67 + 1 = 68 | 67 − 10 + 1 = 58';
 
   const answerText =
-    stage === 3
-      ? `${PIKU_TASKS[pikuIdx].a.toLocaleString()} + ${PIKU_TASKS[pikuIdx].ans.toLocaleString()} = ${PIKU_TASKS[pikuIdx].target.toLocaleString()}`
-      : stage === 5
-        ? `${NAMITA_TASKS[namitaIdx].ans.toLocaleString()}`
-        : '32 + 68 = 100 | 67 − 9 = 58';
+    stage === 1
+      ? '3 + 6 = 9'
+      : stage === 3
+        ? `${PIKU_TASKS[pikuIdx].a.toLocaleString()} + ${PIKU_TASKS[pikuIdx].ans.toLocaleString()} = ${PIKU_TASKS[pikuIdx].target.toLocaleString()}`
+        : stage === 4
+          ? namitaMicro < 4
+            ? '67 − 9 = 58 | 187 − 99 = 88'
+            : namitaMicro <= 6
+              ? '32 − 23 = 9 (23)'
+              : '877 − 778 = 99 (778)'
+          : stage === 5
+            ? `${NAMITA_TASKS[namitaIdx].ans.toLocaleString()}`
+            : '32 + 68 = 100 | 67 − 9 = 58';
 
-  const next = () => {
-    if (stage < TOTAL_STEPS - 1) setStage((s) => s + 1);
+  const nextSlide = () => {
+    if (stage < TOTAL_SLIDES - 1) goToStage(stage + 1);
     else {
       markCompleted('page-10');
       nextTopic();
     }
   };
 
-  const back = () => {
-    if (stage > 0) setStage((s) => s - 1);
-    else prevTopic();
-  };
-
-  const handleSingleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    if (stage === 1) {
-      if (friendStep < 1) setFriendStep(1);
-      else next();
-      return;
-    }
-    if (stage === 2) {
-      if (pikuMicro < 3) setPikuMicro((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 3) {
-      if (pikuIdx < PIKU_TASKS.length - 1) setPikuIdx((i) => i + 1);
-      else next();
-      return;
-    }
-    if (stage === 4) {
-      if (namitaMicro < 3) setNamitaMicro((s) => s + 1);
-      else next();
-      return;
-    }
-    if (stage === 5) {
-      if (namitaIdx < NAMITA_TASKS.length - 1) setNamitaIdx((i) => i + 1);
-      else next();
-      return;
-    }
-    next();
-  };
-
-  const handleDoubleTap = () => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
+  const backSlide = () => {
     if (stage === 1 && friendStep > 0) {
-      setFriendStep(0);
+      setFriendStep((s) => s - 1);
       return;
     }
     if (stage === 2 && pikuMicro > 0) {
@@ -507,624 +390,1019 @@ export const Page10: React.FC = () => {
       setNamitaIdx((i) => i - 1);
       return;
     }
-    back();
+    if (stage > 0) goToStage(stage - 1);
+    else prevTopic();
   };
 
-  const rootTap = useDoubleTapHandler(handleSingleTap, handleDoubleTap);
-  const guardedRootTap = (e: React.MouseEvent) => {
-    if (Date.now() < suppressTapUntilRef.current || dragRef.current) return;
-    rootTap(e);
+  const canCheckCur = (stage === 3 || stage === 5) && curDigits.length > 0 && !isCurChecked;
+
+  const handleDockAction = () => {
+    if (stage === 1 && friendStep < 1) {
+      setFriendStep(1);
+      return;
+    }
+    if (stage === 2 && pikuMicro < 3) {
+      setPikuMicro((s) => s + 1);
+      return;
+    }
+    if (stage === 3) {
+      if (canCheckCur) {
+        setCheckedMap((p) => ({ ...p, [curId]: true }));
+        return;
+      }
+      if (pikuIdx < PIKU_TASKS.length - 1) {
+        setPikuIdx((i) => i + 1);
+        return;
+      }
+    }
+    if (stage === 4 && namitaMicro < 9) {
+      setNamitaMicro((s) => s + 1);
+      return;
+    }
+    if (stage === 5) {
+      if (canCheckCur) {
+        setCheckedMap((p) => ({ ...p, [curId]: true }));
+        return;
+      }
+      if (namitaIdx < NAMITA_TASKS.length - 1) {
+        setNamitaIdx((i) => i + 1);
+        return;
+      }
+    }
+    nextSlide();
   };
+
+  const handleReset = () => {
+    setShowClue(false);
+    setShowAnswer(false);
+    if (stage === 0) {
+      setFriendStep(0);
+      setWarmPick3(null);
+      setPikuMicro(0);
+      setNamitaMicro(0);
+      setPikuIdx(0);
+      setNamitaIdx(0);
+      setDigitsMap({});
+      setCheckedMap({});
+      setVisitedSlides([1]);
+    } else if (stage === 1) {
+      setFriendStep(0);
+      setWarmPick3(null);
+    } else if (stage === 2) {
+      setPikuMicro(0);
+    } else if (stage === 3 || stage === 5) {
+      resetCurrentTask(curId);
+    } else if (stage === 4) {
+      setNamitaMicro(0);
+    }
+  };
+
+  const partLabel =
+    stage === 0
+      ? tr('Introduction', 'परिचय', 'પરિચય')
+      : stage === 1
+        ? tr('9-Friends', '9-दोस्त', '9-મિત્રો')
+        : stage === 2
+          ? tr('Piku’s Trick', 'पीकू की ट्रिक', 'પીકુની ટ્રિક')
+          : stage === 3
+            ? `Piku ${PIKU_TASKS[pikuIdx].tag}`
+            : stage === 4
+              ? tr('Namita’s Trick', 'नमिता की ट्रिक', 'નમિતાની ટ્રિક')
+              : `Namita ${NAMITA_TASKS[namitaIdx].tag}`;
+
+  const dockActionLabel =
+    stage === 0
+      ? tr('Start Activity', 'गतिविधि शुरू करें', 'પ્રવૃત્તિ શરૂ કરો')
+      : canCheckCur
+        ? tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')
+        : (stage === 1 && friendStep < 1) || (stage === 2 && pikuMicro < 3) || (stage === 4 && namitaMicro < 9)
+          ? tr('Next Step', 'अगला कदम', 'આગળનું પગલું')
+          : (stage === 3 && pikuIdx < PIKU_TASKS.length - 1) ||
+              (stage === 5 && namitaIdx < NAMITA_TASKS.length - 1)
+            ? tr('Next Task', 'अगला प्रश्न', 'આગળનો પ્રશ્ન')
+            : stage === TOTAL_SLIDES - 1
+              ? tr('Next Page', 'अगला पृष्ठ', 'આગળનું પૃષ્ઠ')
+              : tr('Next Slide', 'अगली स्लाइड', 'આગળની સ્લાઇડ');
+
+  const dockStatus: 'ready' | 'success' | 'info' | 'warning' =
+    (stage === 1 && warmPick3 === 6) ||
+    (stage === 2 && pikuMicro === 3) ||
+    (stage === 4 && (namitaMicro === 6 || namitaMicro === 9)) ||
+    ((stage === 3 || stage === 5) && isCurRight)
+      ? 'success'
+      : (stage === 1 && warmPick3 !== null && warmPick3 !== 6) ||
+          ((stage === 3 || stage === 5) && isCurChecked && !isCurRight)
+        ? 'warning'
+        : 'info';
+
+  const dockFeedback =
+    stage === 0
+      ? tr('Learn mental math tricks with 9-Friends and ₹10 / ₹100 notes.', '9-दोस्त और ₹10 / ₹100 के नोट की मानसिक गणित ट्रिक सीखें।', '9-મિત્રો અને ₹10 / ₹100 ની નોટની ઝડપી ગણિત ટ્રિક શીખો.')
+      : stage === 1
+        ? warmPick3 === 6
+          ? tr('Yes! 3 + 6 = 9!', 'सही! 3 + 6 = 9!', 'સાચું! 3 + 6 = 9!')
+          : tr('Learn the 5 pairs that make 9!', '9 बनाने वाली 5 जोड़ियाँ याद करें!', '9 બનાવતી 5 જોડીઓ યાદ કરો!')
+        : stage === 2
+          ? tr('Make 99 first using 9-Friends, then add 1 more!', 'पहले 9-दोस्त से 99 बनाएँ, फिर +1 जोड़ें!', 'પહેલાં 9-મિત્રોથી 99 બનાવો, પછી +1 ઉમેરો!')
+          : stage === 3
+            ? isCurRight
+              ? tr(`Correct! ${PIKU_TASKS[pikuIdx].a.toLocaleString()} + ${curExpected.toLocaleString()} = ${PIKU_TASKS[pikuIdx].target.toLocaleString()}`, `सही उत्तर = ${curExpected.toLocaleString()}!`, `સાચો જવાબ = ${curExpected.toLocaleString()}!`)
+              : tr('Use Step 1 (make 9s) and Step 2 (+1) or the zero-hide trick.', 'कदम 1 (9 बनाएँ) और कदम 2 (+1) का उपयोग करें।', 'પગલું 1 (9 બનાવો) અને પગલું 2 (+1) વાપરો.')
+            : stage === 4
+              ? namitaMicro < 3
+                ? tr('Pay ₹10 note and take ₹1 change back!', '₹10 का नोट दें और ₹1 वापस लें!', '₹10 ની નોટ આપો અને ₹1 પાછો લો!')
+                : namitaMicro === 3
+                  ? tr('Same trick for 99: subtract 100, then add 1 back!', '99 के लिए भी वही ट्रिक: 100 घटाएँ, फिर 1 वापस जोड़ें!', '99 માટે પણ એ જ ટ્રિક: 100 બાદ કરી 1 ઉમેરો!')
+                  : namitaMicro === 4
+                    ? tr('Example 1 — Step 1: Flip 32 − ? = 9 to 32 − 9!', 'उदाहरण 1 — कदम 1: 32 − ? = 9 को 32 − 9 में बदलें!', 'ઉદાહરણ 1 — પગલું 1: 32 − ? = 9 ને 32 − 9 કરો!')
+                    : namitaMicro === 5
+                      ? tr('Example 1 — Step 2: Subtract 10 first → 32 − 10 = 22.', 'उदाहरण 1 — कदम 2: पहले 10 घटाएँ → 32 − 10 = 22।', 'ઉદાહરણ 1 — પગલું 2: પહેલાં 10 બાદ કરો → 32 − 10 = 22.')
+                      : namitaMicro === 6
+                        ? tr('Example 1 — Step 3: Add 1 back → 22 + 1 = 23! So 32 − 23 = 9 ✓', 'उदाहरण 1 — कदम 3: 1 वापस जोड़ें → 22 + 1 = 23! तो 32 − 23 = 9 ✓', 'ઉદાહરણ 1 — પગલું 3: 1 ઉમેરો → 22 + 1 = 23! એટલે 32 − 23 = 9 ✓')
+                        : namitaMicro === 7
+                          ? tr('Example 2 — Step 1: Flip 877 − ? = 99 to 877 − 99!', 'उदाहरण 2 — कदम 1: 877 − ? = 99 को 877 − 99 में बदलें!', 'ઉદાહરણ 2 — પગલું 1: 877 − ? = 99 ને 877 − 99 કરો!')
+                          : namitaMicro === 8
+                            ? tr('Example 2 — Step 2: Subtract 100 first → 877 − 100 = 777.', 'उदाहरण 2 — कदम 2: पहले 100 घटाएँ → 877 − 100 = 777।', 'ઉદાહરણ 2 — પગલું 2: પહેલાં 100 બાદ કરો → 877 − 100 = 777.')
+                            : tr('Example 2 — Step 3: Add 1 back → 777 + 1 = 778! So 877 − 778 = 99 ✓', 'उदाहरण 2 — कदम 3: 1 वापस जोड़ें → 777 + 1 = 778! तो 877 − 778 = 99 ✓', 'ઉદાહરણ 2 — પગલું 3: 1 ઉમેરો → 777 + 1 = 778! એટલે 877 − 778 = 99 ✓')
+              : isCurRight
+                ? tr(`Correct! Answer = ${curExpected.toLocaleString()}.`, `सही उत्तर = ${curExpected.toLocaleString()}!`, `સાચો જવાબ = ${curExpected.toLocaleString()}!`)
+                : NAMITA_TASKS[namitaIdx].isReverse
+                  ? tr(`Flip the missing number: calculate ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99}!`, `खाली संख्या निकालने ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99} हल करें!`, `ખૂટતી સંખ્યા માટે ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99} ગણો!`)
+                  : tr('Subtract 10 (or 100), then add 1 back.', '10 (या 100) घटाएँ, फिर 1 वापस जोड़ें।', '10 (કે 100) બાદ કરો, પછી 1 ઉમેરો.');
 
   return (
-    <div
-      onClick={guardedRootTap}
-      className="w-full h-full flex flex-col justify-between relative select-none overflow-y-auto overflow-x-hidden custom-scrollbar px-5 sm:px-10 lg:px-14 py-4 cursor-pointer"
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`p10-s${stage}`}
-          {...FADE}
-          className="w-full max-w-[1440px] mx-auto flex-1 flex flex-col justify-between gap-4"
-        >
-          <StageTopBar
-            totalSteps={TOTAL_STEPS}
-            stage={stage}
-            onBack={handleDoubleTap}
-            onNext={handleSingleTap}
-            showClue={showClue}
-            setShowClue={setShowClue}
-            showAnswer={showAnswer}
-            setShowAnswer={setShowAnswer}
-            clueText={clueText}
-            answerText={answerText}
-            hideHelpers={stage === 0 || stage === 1}
-          />
+    <LessonStage>
+      <LessonTopBar
+        sectionLabel={tr('Quick Sums and Differences', 'झटपट जोड़ और घटाव', 'ઝડપી સરવાળા અને બાદબાકી')}
+        partLabel={partLabel}
+        subtitle={tr('Book pp. 51–52', 'पृष्ठ 51–52', 'પાનું 51–52')}
+        totalSlides={TOTAL_SLIDES}
+        currentSlide={stage + 1}
+        visitedSlides={visitedSlides}
+        onSelectSlide={(n) => goToStage(n - 1)}
+        showClue={showClue}
+        onToggleClue={() => setShowClue((s) => !s)}
+        showAnswer={showAnswer}
+        onToggleAnswer={() => setShowAnswer((s) => !s)}
+        onReset={handleReset}
+        clueText={clueText}
+        answerText={answerText}
+      />
 
-          {/* STAGE 0: Clean Zezy Mascot Hook */}
-          {stage === 0 && (
-            <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 pb-10">
-              <div className="shrink-0">
-                <Mascot3D mood="wave" width={285} height={300} />
-              </div>
-              <div className="max-w-2xl text-center md:text-left space-y-4">
-                <span className="inline-block px-4 py-1.5 rounded-full bg-violet-100 text-violet-800 text-sm font-extrabold">
-                  {tr('Let’s Learn', 'आओ सीखें', 'ચાલો શીખીએ')}
-                </span>
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                  {tr('Quick Sums & Differences', 'झटपट जोड़ और घटाव की आसान ट्रिक!', 'ઝડપી સરવાળા અને બાદબાકીની સરળ ટ્રિક!')}
-                </h1>
-              </div>
-            </div>
+      {stage === 0 && (
+        <OpenIntroCanvas
+          mood="wave"
+          headline={tr('Quick Sums & Differences', 'झटपट जोड़ और घटाव की आसान ट्रिक!', 'ઝડપી સરવાળા અને બાદબાકીની સરળ ટ્રિક!')}
+          body={tr(
+            'Discover Sukanta & Piku’s 9-Friends trick to jump straight to 100, 1,000, or 10,000, and Namita’s ₹10 note trick to subtract 9 and 99 in your head!',
+            'पीकू की 9-दोस्त ट्रिक से बिना हासिल के 100, 1,000 और 10,000 बनाना सीखें, और नमिता की ₹10 नोट ट्रिक से 9 व 99 मन में घटाएँ!',
+            'પીકુની 9-મિત્ર ટ્રિકથી વદી વગર 100, 1,000 અને 10,000 બનાવો, અને નમિતાની ₹10 નોટ ટ્રિકથી 9 અને 99 મનમાં બાદ કરો!'
           )}
+        />
+      )}
 
-          {/* STAGE 1: Micro-Step 1 — Meet the 5 "9-Friends" Pairs (0+9, 1+8, 2+7, 3+6, 4+5)! */}
-          {stage === 1 && (
-            <div className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-7 pb-8 text-center">
-              <div className="space-y-2 max-w-3xl">
-                <span className="inline-block px-4 py-1 rounded-full bg-fuchsia-100 text-fuchsia-900 text-sm font-extrabold">
-                  {tr('Step 1 · Meet the 9-Friends!', 'कदम 1 · 9 बनाने वाले दोस्त!', 'પગલું 1 · 9 બનાવતા ખાસ મિત્રો!')}
+      {stage === 1 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {tr('Which two single digits add together to make 9?', 'कौन-से दो छोटे अंक मिलकर 9 बनते हैं?', 'કયા બે નાના અંક મળીને 9 બને છે?')}
+          </QuestionHeader>
+
+          <StepDots total={2} current={friendStep} onSelect={setFriendStep} />
+
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-6">
+            <div className="flex flex-wrap justify-center gap-4">
+              {NINE_FRIENDS.map((f) => (
+                <div key={f.a} className={`px-6 py-4 rounded-2xl flex flex-col items-center gap-1 border border-white/80 ${f.bg}`}>
+                  <div className="text-3xl font-bold tabular-nums">{f.a} + {f.b}</div>
+                  <span className="text-base font-semibold opacity-80">= 9</span>
+                </div>
+              ))}
+            </div>
+
+            {friendStep >= 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <span className="text-xl font-bold text-slate-800">
+                  {tr('Quick Check: 3 + ? = 9', 'छोटा टेस्ट: 3 + ? = 9', 'નાની કસોટી: 3 + ? = 9')}
                 </span>
-                <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-slate-900 leading-tight">
-                  {tr('Which two single digits add together to make 9?', 'कौन-से दो छोटे अंक मिलकर 9 बनते हैं?', 'કયા બે નાના અંક મળીને 9 બને છે?')}
-                </h2>
+                {[4, 5, 6, 7].map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setWarmPick3(opt)}
+                    className={`w-11 h-11 rounded-xl border-2 text-xl font-bold cursor-pointer transition-colors tabular-nums ${
+                      warmPick3 === opt
+                        ? opt === 6
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-rose-500 border-rose-500 text-white'
+                        : 'bg-white border-slate-300 text-slate-800 hover:border-blue-400'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+                {warmPick3 === 6 && (
+                  <span className="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-base tabular-nums">
+                    3 + 6 = 9 ✓
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE 3: PIKU'S TRICK — EXACT BOOK DIAGRAM (Book pp. 51–52) */}
+      {stage === 2 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {pikuMicro < 3
+              ? tr(
+                  'Book Q (p. 51–52): Solve 32 + ___ = 100. Piku shows a trick: first make 99 using 9-Friends, then add 1!',
+                  'पुस्तक प्र. (पृ. 51–52): 32 + ___ = 100 हल करें। पीकू की ट्रिक: पहले 9-दोस्त से 99 बनाएँ, फिर +1 जोड़ें!',
+                  'પુસ્તક પ્ર. (પા. 51–52): 32 + ___ = 100 ઉકેલો. પીકુની ટ્રિક: પહેલાં 9-મિત્રોથી 99 બનાવો, પછી +1 ઉમેરો!'
+                )
+              : tr(
+                  'Book Q (p. 52): Will this method work if the units digit is 0? (180 + ___ = 1,000) What other method can you use?',
+                  'पुस्तक प्र. (पृ. 52): यदि इकाई का अंक 0 हो (180 + ___ = 1,000), तो क्या यह तरीका काम करेगा?',
+                  'પુસ્તક પ્ર. (પા. 52): જો એકમનો અંક 0 હોય (180 + ___ = 1,000), તો શું આ રીત કામ કરશે?'
+                )}
+          </QuestionHeader>
+
+          <StepDots total={4} current={pikuMicro} onSelect={setPikuMicro} />
+
+          <div className="flex-1 min-h-0 flex items-center justify-center px-4">
+            {pikuMicro < 3 ? (
+              <div className="w-full max-w-4xl grid grid-cols-[1.3fr_1fr] gap-6 items-center">
+                {/* Exact NCERT Book p. 52 Vertical Two-Step Diagram */}
+                <div className="bg-white/95 border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col items-center gap-4 tabular-nums">
+                  <div className="text-sm font-bold text-slate-600">
+                    {tr('Piku’s 2-Step Picture (from Book p. 52)', 'पीकू का 2-कदम चित्र (पुस्तक पृ. 52)', 'પીકુની 2-પગલાંની રીત (પુસ્તક પા. 52)')}
+                  </div>
+
+                  <div className="flex items-center justify-center gap-5">
+                    {/* Left Column: Make 99 */}
+                    <div className="bg-sky-50/70 border border-sky-200 rounded-2xl px-6 py-4 flex flex-col items-end">
+                      <div className="text-xs font-semibold text-sky-800 self-center mb-2">
+                        {tr('Step 1: Make 99', 'कदम 1: 99 बनाएँ', 'પગલું 1: 99 બનાવો')}
+                      </div>
+                      <div className="flex items-center gap-2 text-3xl font-bold text-slate-900 tracking-wider">
+                        <span className="w-9 text-center text-sky-800">3</span>
+                        <span className="w-9 text-center text-violet-800">2</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-3xl font-bold mt-1.5">
+                        <span className="text-slate-500 text-2xl mr-0.5">+</span>
+                        <span
+                          className={`w-9 h-11 rounded-xl border-2 flex items-center justify-center transition-colors ${
+                            pikuMicro >= 1
+                              ? 'bg-sky-100 border-sky-400 text-sky-900'
+                              : 'bg-white border-dashed border-slate-300 text-slate-300'
+                          }`}
+                        >
+                          {pikuMicro >= 1 ? '6' : '?'}
+                        </span>
+                        <span
+                          className={`w-9 h-11 rounded-xl border-2 flex items-center justify-center transition-colors ${
+                            pikuMicro >= 1
+                              ? 'bg-violet-100 border-violet-400 text-violet-900'
+                              : 'bg-white border-dashed border-slate-300 text-slate-300'
+                          }`}
+                        >
+                          {pikuMicro >= 1 ? '7' : '?'}
+                        </span>
+                      </div>
+                      <div className="w-full h-0.5 bg-slate-800 my-2" />
+                      <div className="flex items-center gap-2 text-3xl font-bold text-emerald-700">
+                        <span className="w-9 text-center">9</span>
+                        <span className="w-9 text-center">9</span>
+                      </div>
+                    </div>
+
+                    {/* +1 Bridge Arrow */}
+                    <div className="flex flex-col items-center gap-1">
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-bold border transition-colors ${
+                          pikuMicro >= 2
+                            ? 'bg-amber-100 border-amber-400 text-amber-950'
+                            : 'bg-slate-100 border-slate-200 text-slate-400'
+                        }`}
+                      >
+                        + 1
+                      </span>
+                      <ArrowRight
+                        size={26}
+                        className={pikuMicro >= 2 ? 'text-amber-600' : 'text-slate-300'}
+                      />
+                    </div>
+
+                    {/* Right Column: Make 100 */}
+                    <div
+                      className={`rounded-2xl px-6 py-4 flex flex-col items-end border transition-colors ${
+                        pikuMicro >= 2
+                          ? 'bg-emerald-50/80 border-emerald-300'
+                          : 'bg-slate-50 border-slate-200 opacity-55'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold text-emerald-800 self-center mb-2">
+                        {tr('Step 2: Add +1', 'कदम 2: +1 जोड़ें', 'પગલું 2: +1 ઉમેરો')}
+                      </div>
+                      <div className="flex items-center gap-2 text-3xl font-bold text-slate-900">
+                        <span className="w-9 text-center">3</span>
+                        <span className="w-9 text-center">2</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-3xl font-bold mt-1.5">
+                        <span className="text-slate-500 text-2xl mr-0.5">+</span>
+                        <span
+                          className={`w-20 h-11 rounded-xl border-2 flex items-center justify-center ${
+                            pikuMicro >= 2
+                              ? 'bg-emerald-600 border-emerald-700 text-white'
+                              : 'bg-white border-dashed border-slate-300 text-slate-300'
+                          }`}
+                        >
+                          {pikuMicro >= 2 ? '6 8' : '? ?'}
+                        </span>
+                      </div>
+                      <div className="w-full h-0.5 bg-slate-800 my-2" />
+                      <div className="text-3xl font-bold text-blue-700 tracking-wider pr-1">
+                        1 0 0
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Card: Clear Explanation per Step */}
+                <div className="flex flex-col gap-3.5 tabular-nums">
+                  <div className="bg-white/95 border border-slate-200 rounded-3xl p-5 shadow-xs space-y-3">
+                    <div className="text-base font-bold text-slate-900">
+                      {tr('Why does this work?', 'यह ट्रिक कैसे काम करती है?', 'આ ટ્રિક કેવી રીતે કામ કરે છે?')}
+                    </div>
+
+                    <div
+                      className={`p-3 rounded-2xl border text-base font-semibold transition-colors ${
+                        pikuMicro >= 1
+                          ? 'bg-sky-50 border-sky-200 text-sky-950'
+                          : 'bg-slate-50 border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      <div>1. {tr('Use 9-Friends for each digit:', 'हर अंक का 9-दोस्त खोजें:', 'દરેક અંકનો 9-મિત્ર શોધો:')}</div>
+                      <div className="text-lg font-bold mt-1">
+                        3 + <span className="text-sky-700">6</span> = 9 &nbsp;|&nbsp; 2 +{' '}
+                        <span className="text-violet-700">7</span> = 9 → <span className="underline">67</span>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`p-3 rounded-2xl border text-base font-semibold transition-colors ${
+                        pikuMicro >= 2
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                          : 'bg-slate-50 border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      <div>2. {tr('99 + 1 = 100, so add +1 to 67:', '99 से 100 जाने के लिए 67 में +1 जोड़ें:', '99 થી 100 માટે 67 માં +1 ઉમેરો:')}</div>
+                      <div className="text-xl font-bold text-emerald-800 mt-1">
+                        67 + 1 = 68 → 32 + 68 = 100 ✓
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Step 3: Exact Book p. 52 "Units Digit 0" Comparison */
+              <div className="w-full max-w-4xl grid grid-cols-2 gap-6 items-stretch tabular-nums">
+                <div className="bg-white/95 border border-emerald-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between gap-4">
+                  <div className="text-lg font-bold text-emerald-900">
+                    {tr('Yes! Piku’s 9-Friends method STILL works:', 'हाँ! पीकू का तरीका यहाँ भी काम करता है:', 'હા! પીકુની રીત અહીં પણ કામ કરે છે:')}
+                  </div>
+                  <div className="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4 space-y-2 text-2xl font-bold text-slate-900">
+                    <div>180 + <span className="text-emerald-700">819</span> = 999</div>
+                    <div className="text-base font-semibold text-slate-600">
+                      (1+8=9, 8+1=9, 0+9=9)
+                    </div>
+                    <div className="pt-1 text-emerald-800">
+                      819 + 1 = <span className="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white">820</span>
+                    </div>
+                  </div>
+                  <div className="text-base font-semibold text-slate-700">
+                    180 + 820 = 1,000 ✓
+                  </div>
+                </div>
+
+                <div className="bg-white/95 border border-sky-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between gap-4">
+                  <div className="text-lg font-bold text-sky-900">
+                    {tr('Even Faster Shortcut (Hide the 0!):', 'और तेज़ तरीका (0 को छुपाएँ!):', 'વધુ ઝડપી રીત (0 સંતાડો!):')}
+                  </div>
+                  <div className="bg-sky-50/70 border border-sky-100 rounded-2xl p-4 space-y-2 text-xl font-bold text-slate-900">
+                    <div>
+                      18<span className="text-slate-400">[0]</span> → {tr('Make 100 from 18:', '18 से 100 बनाएँ:', '18 થી 100 બનાવો:')}
+                    </div>
+                    <div className="text-2xl text-blue-700">18 + 82 = 100</div>
+                    <div>
+                      {tr('Put 0 back:', 'अब 0 वापस लगाएँ:', 'હવે 0 પાછો મૂકો:')} →{' '}
+                      <span className="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white text-2xl">820</span>
+                    </div>
+                  </div>
+                  <div className="text-base font-semibold text-slate-700">
+                    {tr('Both ways give the exact same answer: 820!', 'दोनों तरीकों से वही उत्तर मिलता है: 820!', 'બંને રીતે સરખો જવાબ મળે છે: 820!')}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {stage === 3 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <QuestionHeader>
+              {PIKU_TASKS[pikuIdx].id === 'p1'
+                ? tr('Book Q (p. 52): Try Piku’s method for 59 + ___ = 100:', 'पुस्तक प्र. (पृ. 52): 59 + ___ = 100 के लिए पीकू का तरीका आज़माएँ:', 'પુસ્તક પ્ર. (પા. 52): 59 + ___ = 100 માટે પીકુની રીત અજમાવો:')
+                : PIKU_TASKS[pikuIdx].endsZero
+                  ? tr('Book Q (p. 52): Units digit is 0 — find the missing number to make 1,000:', 'पुस्तक प्र. (पृ. 52): इकाई का अंक 0 है — 1,000 बनाने खाली संख्या भरें:', 'પુસ્તક પ્ર. (પા. 52): એકમનો અંક 0 છે — 1,000 બનાવવા ખૂટતી સંખ્યા શોધો:')
+                  : tr('Book Q (p. 52): Now use Piku’s method to fill in the blanks:', 'पुस्तक प्र. (पृ. 52): अब पीकू के तरीके से खाली स्थान भरें:', 'પુસ્તક પ્ર. (પા. 52): હવે પીકુની રીતથી ખાલી જગ્યા પૂરો:')}
+            </QuestionHeader>
+            <div className="flex flex-wrap gap-1.5 shrink-0">
+              {PIKU_TASKS.map((t, idx) => {
+                const arr = digitsMap[t.id] ?? [];
+                const solved = checkedMap[t.id] && arr.length > 0 && Number(arr.join('')) === t.ans;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setPikuIdx(idx)}
+                    className={`px-3 py-1 rounded-full text-sm font-semibold border cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                      idx === pikuIdx
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : solved
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {t.tag} {solved && <Check size={13} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10">
+            <div className="flex-1 max-w-xl flex flex-col items-start gap-3.5">
+              <div className="flex items-center gap-3 text-4xl font-bold tabular-nums">
+                <span className="text-slate-900">{PIKU_TASKS[pikuIdx].a.toLocaleString()}</span>
+                <span className="text-slate-500">+</span>
+
+                <div
+                  ref={ansBoxRef}
+                  style={{ touchAction: 'none' }}
+                  className={`min-w-[144px] h-14 px-3 rounded-2xl border-2 flex items-center justify-center gap-1 transition-colors ${
+                    dragDigit?.hover
+                      ? 'bg-blue-100 border-blue-600 ring-2 ring-blue-200'
+                      : curDigits.length === 0
+                        ? 'bg-blue-50/70 border-dashed border-blue-400 text-blue-400'
+                        : isCurChecked
+                          ? isCurRight
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                            : 'bg-rose-50 border-rose-500 text-rose-700'
+                          : 'bg-sky-50 border-sky-500 text-slate-900'
+                  }`}
+                >
+                  {curDigits.length === 0 ? (
+                    <span className="text-xl font-bold">?</span>
+                  ) : (
+                    curDigits.map((d, dIdx) => (
+                      <button
+                        key={dIdx}
+                        type="button"
+                        onPointerDown={(e) => startDigitDrag(d, 'ans', e, dIdx)}
+                        style={{ touchAction: 'none' }}
+                        className="w-8 h-9 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 text-xl font-bold text-slate-900 flex items-center justify-center cursor-grab active:cursor-grabbing"
+                      >
+                        {d}
+                      </button>
+                    ))
+                  )}
+                  {isCurChecked && curDigits.length > 0 && (isCurRight ? <Check size={17} className="ml-1 shrink-0" /> : <X size={17} className="ml-1 shrink-0" />)}
+                </div>
+
+                <span className="text-slate-500">=</span>
+                <span className="text-blue-700">{PIKU_TASKS[pikuIdx].target.toLocaleString()}</span>
               </div>
 
-              <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
+              <div className="flex flex-wrap items-center gap-2">
+                {showHint && (
+                  <span className="px-3.5 py-1 rounded-full bg-amber-100 text-amber-950 text-sm font-semibold tabular-nums">
+                    {PIKU_TASKS[pikuIdx].endsZero
+                      ? tr(`Hide 0 → Make 100 with ${PIKU_TASKS[pikuIdx].a / 10} → Put 0 back`, `0 छुपाकर ${PIKU_TASKS[pikuIdx].a / 10} से 100 बनाएँ → 0 लगाएँ`, `0 સંતાડી ${PIKU_TASKS[pikuIdx].a / 10} થી 100 બનાવો`)
+                      : tr(`Step 1 (9-Friends): ${PIKU_TASKS[pikuIdx].ninesCompl} → Step 2: +1`, `कदम 1: ${PIKU_TASKS[pikuIdx].ninesCompl} → कदम 2: +1`, `પગલું 1: ${PIKU_TASKS[pikuIdx].ninesCompl} → પગલું 2: +1`)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowHintMap((p) => ({ ...p, [curId]: !showHint }))}
+                  className="px-3.5 py-1 rounded-full text-sm font-semibold border bg-white hover:bg-slate-50 border-slate-300 text-slate-700 cursor-pointer"
+                >
+                  {showHint ? tr('Hide Hint', 'मदद छिपाएँ', 'મદદ છુપાવો') : tr('Show Steps', 'कदम दिखाएँ', 'પગલાં બતાવો')}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-600">
+                <span>{tr('9-Friends:', '9-दोस्त:', '9-મિત્રો:')}</span>
                 {NINE_FRIENDS.map((f) => (
-                  <div
-                    key={f.a}
-                    className={`px-6 py-4 rounded-3xl flex flex-col items-center gap-1 shadow-xs ${f.bg}`}
-                  >
-                    <div className="text-3xl sm:text-4xl font-black tabular-nums">
-                      {f.a} + {f.b}
-                    </div>
-                    <span className="text-sm font-black opacity-75">= 9</span>
-                  </div>
+                  <span key={f.a} className={`px-2.5 py-0.5 rounded-full ${f.bg}`}>{f.a}↔{f.b}</span>
                 ))}
               </div>
 
-              {friendStep >= 1 && (
-                <motion.div
-                  data-no-tap="true"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-wrap items-center justify-center gap-3 pt-2"
-                >
-                  <span className="text-xl sm:text-2xl font-black text-slate-800">
-                    {tr('Quick Check: Who is 3’s 9-Friend?  3 + ? = 9', 'छोटा टेस्ट: 3 का 9-दोस्त कौन?  3 + ? = 9', 'નાની કસોટી: 3 નો 9-મિત્ર કોણ?  3 + ? = 9')}
-                  </span>
-                  {[4, 5, 6, 7].map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setWarmPick3(opt)}
-                      className={`w-12 h-12 rounded-2xl border-2 text-2xl font-black cursor-pointer transition ${
-                        warmPick3 === opt
-                          ? opt === 6
-                            ? 'bg-emerald-600 border-emerald-600 text-white scale-110'
-                            : 'bg-rose-500 border-rose-500 text-white'
-                          : 'bg-white border-slate-300 text-slate-800 hover:border-indigo-400'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  ))}
-                  {warmPick3 === 6 && (
-                    <span className="px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-base">
-                      3 + 6 = 9 ✓
-                    </span>
-                  )}
-                </motion.div>
-              )}
-            </div>
-          )}
-
-          {/* STAGE 2: Micro-Step 2 — Piku's 99 -> +1 Step-by-Step + Zero-Hide Trick */}
-          {stage === 2 && (
-            <div className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-7 pb-8 text-center">
-              <div className="space-y-2 max-w-3xl">
-                <span className="inline-block px-4 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-extrabold">
-                  {pikuMicro < 3
-                    ? tr('Step 2 · Easy Way to Make 100!', 'कदम 2 · 100 बनाने का सबसे आसान तरीका!', 'પગલું 2 · 100 બનાવવાની સૌથી સરળ રીત!')
-                    : tr('Special Trick · Number Ending in 0!', 'खास ट्रिक · अंत में 0 हो तो!', 'ખાસ ટ્રિક · છેડે 0 હોય ત્યારે!')}
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
-                  {pikuMicro === 0
-                    ? tr('Goal: 32 + ? = 100 (No borrowing needed!)', 'लक्ष्य: 32 + ? = 100 (बिना उधार के!)', 'લક્ષ્ય: 32 + ? = 100 (દસકા વગર!)')
-                    : pikuMicro === 1
-                      ? tr('First make 99! Pick the 9-Friend of 3 and 2!', 'पहले 99 बनाओ! 3 का 9-दोस्त 6 और 2 का 7!', 'પહેલાં 99 બનાવો! 3 નો મિત્ર 6 અને 2 નો 7!')
-                      : pikuMicro === 2
-                        ? tr('We reached 99! Give +1 more → 67 + 1 = 68!', '99 बन गया! अब बस +1 जोड़ दो → 67 + 1 = 68!', '99 થઈ ગયા! હવે બસ +1 ઉમેરો → 67 + 1 = 68!')
-                        : tr('For 180 + ? = 1,000 → Hide 0, solve 18 + 82 = 100, put 0 back → 820!', '180 + ? = 1,000 में 0 छुपाओ → 18 + 82 = 100 → 0 वापस लगाओ = 820!', '180 + ? = 1,000 માં 0 સંતાડો → 18 + 82 = 100 → 0 મૂકો = 820!')}
-                </h2>
-              </div>
-
-              {pikuMicro < 3 ? (
-                <div className="flex flex-col items-center gap-5">
-                  {/* Giant Digit-by-Digit Matching Chips */}
-                  <div className="flex items-center justify-center gap-6 sm:gap-10 text-4xl sm:text-5xl font-black tabular-nums">
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="px-5 py-2 rounded-2xl bg-sky-100 text-sky-900">3</span>
-                      {pikuMicro >= 1 && (
-                        <>
-                          <span className="text-lg text-slate-400">+</span>
-                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="px-5 py-2 rounded-2xl bg-rose-100 text-rose-800">
-                            6
-                          </motion.span>
-                          <span className="text-xl text-emerald-700 font-black">= 9</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="px-5 py-2 rounded-2xl bg-sky-100 text-sky-900">2</span>
-                      {pikuMicro >= 1 && (
-                        <>
-                          <span className="text-lg text-slate-400">+</span>
-                          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="px-5 py-2 rounded-2xl bg-rose-100 text-rose-800">
-                            7
-                          </motion.span>
-                          <span className="text-xl text-emerald-700 font-black">= 9</span>
-                        </>
-                      )}
-                    </div>
-
-                    {pikuMicro >= 2 && (
-                      <motion.div
-                        initial={{ opacity: 0, x: 16 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="flex flex-col items-center gap-2 pl-4"
-                      >
-                        <span className="px-5 py-2 rounded-full bg-fuchsia-100 text-fuchsia-800 text-2xl font-black">
-                          67 + 1 = 68!
-                        </span>
-                        <span className="px-6 py-2 rounded-2xl bg-emerald-600 text-white text-3xl font-black shadow-md">
-                          32 + 68 = 100 ✓
-                        </span>
-                      </motion.div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <motion.div
-                  initial={{ scale: 0.9, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className="flex flex-wrap items-center justify-center gap-4 text-3xl sm:text-4xl font-black tabular-nums"
-                >
-                  <span className="px-5 py-3 rounded-2xl bg-sky-100 text-sky-900">
-                    18<span className="text-slate-400">[0]</span>
-                  </span>
-                  <span>+</span>
-                  <span className="px-5 py-3 rounded-2xl bg-amber-100 text-amber-950">18 + 82 = 100</span>
-                  <span>→</span>
-                  <span className="px-6 py-3 rounded-2xl bg-emerald-600 text-white shadow-md">820!</span>
-                </motion.div>
-              )}
-            </div>
-          )}
-
-          {/* STAGE 3: Piku Micro-Guided Practice (59, 877, 666, 4103, 5555, 180, 760, 400) */}
-          {stage === 3 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-12 pb-6">
-              <div data-no-tap="true" className="flex-1 flex flex-col items-center lg:items-start gap-4 w-full">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-900 text-sm font-extrabold">
-                    {tr('Make 100 / 1,000 / 10,000', '100 / 1,000 / 10,000 बनाओ', '100 / 1,000 / 10,000 બનાવો')}
-                  </span>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {PIKU_TASKS.map((t, idx) => {
-                      const arr = digitsMap[t.id] ?? [];
-                      const solved = checkedMap[t.id] && arr.length > 0 && Number(arr.join('')) === t.ans;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setPikuIdx(idx)}
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold border cursor-pointer inline-flex items-center gap-1 transition ${
-                            idx === pikuIdx
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : solved
-                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                : 'bg-white border-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {t.tag} {solved && <Check size={12} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Big Clean Equation + Drop Box */}
-                <div className="flex flex-wrap items-center gap-3 text-3xl sm:text-5xl font-black tabular-nums py-1">
-                  <span className="text-slate-900">{PIKU_TASKS[pikuIdx].a.toLocaleString()}</span>
-                  <span className="text-slate-500">+</span>
-
-                  <div
-                    ref={ansBoxRef}
+              <div className="flex flex-wrap gap-1.5">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
                     style={{ touchAction: 'none' }}
-                    className={`min-w-[144px] h-15 px-3 rounded-2xl border-2 flex items-center justify-center gap-1 transition ${
-                      dragDigit?.hover
-                        ? 'bg-indigo-100 border-indigo-600 ring-4 ring-indigo-200 scale-105'
-                        : curDigits.length === 0
-                          ? 'bg-indigo-50/70 border-dashed border-indigo-400 text-indigo-400'
-                          : isCurChecked
-                            ? isCurRight
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                              : 'bg-rose-50 border-rose-500 text-rose-700'
-                            : 'bg-sky-50 border-sky-500 text-slate-900'
-                    }`}
+                    className="w-10 h-10 rounded-xl bg-white border-2 border-blue-200 hover:border-blue-500 hover:bg-blue-50 text-lg font-bold text-blue-900 cursor-grab active:cursor-grabbing tabular-nums"
                   >
-                    {curDigits.length === 0 ? (
-                      <span className="text-2xl font-black">?</span>
-                    ) : (
-                      curDigits.map((d, dIdx) => (
-                        <button
-                          key={dIdx}
-                          type="button"
-                          onPointerDown={(e) => startDigitDrag(d, 'ans', e, dIdx)}
-                          style={{ touchAction: 'none' }}
-                          className="w-9 h-10 rounded-xl bg-white hover:bg-rose-50 border border-slate-300 shadow-2xs text-2xl font-black text-slate-900 flex items-center justify-center cursor-grab active:cursor-grabbing"
-                        >
-                          {d}
-                        </button>
-                      ))
-                    )}
-                    {isCurChecked && curDigits.length > 0 && (isCurRight ? <Check size={18} className="ml-1 shrink-0" /> : <X size={18} className="ml-1 shrink-0" />)}
-                  </div>
-
-                  <span className="text-slate-500">=</span>
-                  <span className="text-indigo-700">{PIKU_TASKS[pikuIdx].target.toLocaleString()}</span>
-                </div>
-
-                {/* Micro-Step Baby Guide + Always-Handy 9-Friends Cheat Strip */}
-                <div className="space-y-2 w-full">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {showHint && (
-                      <span className="px-4 py-1.5 rounded-full bg-amber-100 text-amber-950 text-xs sm:text-sm font-black tabular-nums">
-                        {PIKU_TASKS[pikuIdx].endsZero
-                          ? tr(
-                              `Step 1: Hide 0 → Make 100 with ${PIKU_TASKS[pikuIdx].a / 10} | Step 2: Put 0 back!`,
-                              `कदम 1: 0 छुपाकर ${PIKU_TASKS[pikuIdx].a / 10} से 100 बनाओ | कदम 2: 0 वापस लगाओ!`,
-                              `પગલું 1: 0 સંતાડી ${PIKU_TASKS[pikuIdx].a / 10} થી 100 બનાવો | પગલું 2: 0 મૂકો!`
-                            )
-                          : tr(
-                              `Step 1 (9-Friends): ${PIKU_TASKS[pikuIdx].ninesCompl}  →  Step 2 (+1): Add 1 to ${PIKU_TASKS[pikuIdx].ninesCompl}!`,
-                              `कदम 1 (9-दोस्त): ${PIKU_TASKS[pikuIdx].ninesCompl}  →  कदम 2: ${PIKU_TASKS[pikuIdx].ninesCompl} + 1!`,
-                              `પગલું 1 (9-મિત્ર): ${PIKU_TASKS[pikuIdx].ninesCompl}  →  પગલું 2: ${PIKU_TASKS[pikuIdx].ninesCompl} + 1!`
-                            )}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowHintMap((p) => ({ ...p, [curId]: !showHint }))}
-                      className="px-3 py-1 rounded-full text-xs font-extrabold border bg-slate-50 hover:bg-amber-50 border-slate-300 text-slate-600 cursor-pointer"
-                    >
-                      {showHint ? tr('Hide Hint', 'मदद छिपाएँ', 'મદદ છુપાવો') : tr('Show Steps', 'कदम दिखाएँ', 'પગલાં બતાવો')}
-                    </button>
-                  </div>
-
-                  {/* Quick 9-Friends Reference Pill Strip */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-black text-slate-500">
-                    <span>{tr('9-Friends:', '9-दोस्त:', '9-મિત્રો:')}</span>
-                    {NINE_FRIENDS.map((f) => (
-                      <span key={f.a} className={`px-2 py-0.5 rounded-full ${f.bg}`}>
-                        {f.a}↔{f.b}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 0..9 Tray */}
-                <div className="flex flex-wrap justify-center lg:justify-start gap-2 pt-1">
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
-                      style={{ touchAction: 'none' }}
-                      className="w-11 h-11 rounded-2xl bg-slate-100 border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-black text-indigo-900 shadow-xs cursor-grab active:cursor-grabbing transition"
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {curDigits.length > 0 && !isCurRight && (
-                    <button
-                      type="button"
-                      onClick={() => setCheckedMap((p) => ({ ...p, [curId]: true }))}
-                      className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      <Check size={18} /> {tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')}
-                    </button>
-                  )}
-
-                  {(curDigits.length > 0 || isCurChecked) && (
-                    <button
-                      type="button"
-                      onClick={() => resetCurrentTask(curId)}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-rose-50 border-2 border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-sm font-extrabold cursor-pointer transition"
-                    >
-                      <RotateCcw size={15} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                    </button>
-                  )}
-
-                  {isCurRight && (
-                    <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-base tabular-nums">
-                        <Sparkles size={16} /> = {curExpected.toLocaleString()}!
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => (pikuIdx < PIKU_TASKS.length - 1 ? setPikuIdx((i) => i + 1) : next())}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                      >
-                        {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                      </button>
-                    </motion.div>
-                  )}
-                </div>
+                    {d}
+                  </button>
+                ))}
               </div>
 
-              <div className="flex flex-col items-center">
-                <CartoonCalculator />
-              </div>
-            </div>
-          )}
-
-          {/* STAGE 4: Micro-Step 3 — ₹10 Note & ₹1 Coin Back Shopping Story! */}
-          {stage === 4 && (
-            <div className="flex-1 w-full max-w-5xl mx-auto flex flex-col items-center justify-center gap-7 pb-8 text-center">
-              <div className="space-y-2 max-w-3xl">
-                <span className="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-900 text-sm font-extrabold">
-                  {tr('Step 3 · The ₹10 Note Shopkeeper Story!', 'कदम 3 · ₹10 के नोट वाली दुकान की कहानी!', 'પગલું 3 · ₹10 ની નોટ અને ₹1 પાછો!')}
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
-                  {namitaMicro === 0
-                    ? tr('You have ₹67. A toy costs ₹9!', 'तुम्हारे पास ₹67 हैं। खिलौना ₹9 का है!', 'તમારી પાસે ₹67 છે. રમકડું ₹9 નું છે!')
-                    : namitaMicro === 1
-                      ? tr('Don’t count 9! Just pay one ₹10 note → ₹67 − ₹10 = ₹57!', '9 मत गिनो! बस ₹10 का नोट दो → 67 − 10 = 57!', '9 ગણશો નહીં! ₹10 ની નોટ આપો → 67 − 10 = 57!')
-                      : namitaMicro === 2
-                        ? tr('You gave ₹1 extra — Shopkeeper gives ₹1 coin back → 57 + 1 = ₹58!', '₹1 ज़्यादा दिया — दुकानदार ₹1 वापस देगा → 57 + 1 = ₹58!', '₹1 વધુ આપ્યો — દુકાનદાર ₹1 પાછો આપે → 57 + 1 = ₹58!')
-                        : tr('Same for −99! Pay a ₹100 note, get ₹1 back → 187 − 100 = 87 → +1 = 88!', '−99 के लिए ₹100 का नोट दो, ₹1 वापस लो → 187 − 100 = 87 → +1 = 88!', '−99 માટે ₹100 ની નોટ આપી ₹1 પાછો લો → 187 − 100 + 1 = 88!')}
-                </h2>
-              </div>
-
-              {/* Animated Visual Note & Coin Flow */}
-              <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-2xl sm:text-4xl font-black tabular-nums">
-                <span className="px-6 py-3 rounded-2xl bg-slate-900 text-white">₹67</span>
-
-                {namitaMicro >= 1 && (
-                  <>
-                    <motion.span
-                      initial={{ opacity: 0, y: -12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-100 text-rose-800 text-lg sm:text-2xl font-black"
-                    >
-                      <Banknote size={22} /> −₹10 note
-                    </motion.span>
-                    <motion.span initial={{ scale: 0.7 }} animate={{ scale: 1 }} className="px-6 py-3 rounded-2xl bg-sky-100 text-sky-900">
-                      ₹57
-                    </motion.span>
-                  </>
-                )}
-
-                {namitaMicro >= 2 && (
-                  <>
-                    <motion.span
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-200 text-amber-950 text-lg sm:text-2xl font-black"
-                    >
-                      <Coins size={22} /> +₹1 coin
-                    </motion.span>
-                    <motion.span initial={{ scale: 0.7 }} animate={{ scale: 1 }} className="px-6 py-3 rounded-2xl bg-emerald-600 text-white shadow-md">
-                      ₹58!
-                    </motion.span>
-                  </>
-                )}
-              </div>
-
-              {namitaMicro >= 3 && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-wrap items-center justify-center gap-3 text-xl sm:text-3xl font-black tabular-nums"
-                >
-                  <span className="px-5 py-2.5 rounded-2xl bg-slate-800 text-white">187</span>
-                  <span className="px-3.5 py-1.5 rounded-full bg-rose-100 text-rose-800 text-lg">− ₹100 note →</span>
-                  <span className="px-5 py-2.5 rounded-2xl bg-sky-100 text-sky-900">87</span>
-                  <span className="px-3.5 py-1.5 rounded-full bg-amber-200 text-amber-950 text-lg">+ ₹1 coin →</span>
-                  <span className="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white">88!</span>
-                </motion.div>
-              )}
-            </div>
-          )}
-
-          {/* STAGE 5: Namita Micro-Guided Practice (67−9..763−99 & Reverse 32−?=9..666−?=99) */}
-          {stage === 5 && (
-            <div className="flex-1 w-full max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-12 pb-6">
-              <div data-no-tap="true" className="flex-1 flex flex-col items-center lg:items-start gap-4 w-full">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-sm font-extrabold">
-                    {NAMITA_TASKS[namitaIdx].isReverse
-                      ? tr('Namita Flip Trick', 'उल्टा सवाल (आसान पलट)', 'ઊલટો કોયડો')
-                      : tr('₹10 / ₹100 Note Practice', '₹10 / ₹100 नोट अभ्यास', '₹10 / ₹100 નોટ મહાવરો')}
-                  </span>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {NAMITA_TASKS.map((t, idx) => {
-                      const arr = digitsMap[t.id] ?? [];
-                      const solved = checkedMap[t.id] && arr.length > 0 && Number(arr.join('')) === t.ans;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setNamitaIdx(idx)}
-                          className={`px-3 py-1 rounded-full text-xs font-extrabold border cursor-pointer inline-flex items-center gap-1 transition ${
-                            idx === namitaIdx
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : solved
-                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                : 'bg-white border-slate-200 text-slate-600'
-                          }`}
-                        >
-                          {t.tag} {solved && <Check size={12} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Big Open Equation + Answer Box */}
-                <div className="flex flex-wrap items-center gap-3 text-3xl sm:text-5xl font-black tabular-nums py-1">
-                  <span className="text-slate-900">{NAMITA_TASKS[namitaIdx].exprLeft}</span>
-
-                  <div
-                    ref={ansBoxRef}
-                    style={{ touchAction: 'none' }}
-                    className={`min-w-[144px] h-15 px-3 rounded-2xl border-2 flex items-center justify-center gap-1 transition ${
-                      dragDigit?.hover
-                        ? 'bg-indigo-100 border-indigo-600 ring-4 ring-indigo-200 scale-105'
-                        : curDigits.length === 0
-                          ? 'bg-indigo-50/70 border-dashed border-indigo-400 text-indigo-400'
-                          : isCurChecked
-                            ? isCurRight
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                              : 'bg-rose-50 border-rose-500 text-rose-700'
-                            : 'bg-sky-50 border-sky-500 text-slate-900'
-                    }`}
-                  >
-                    {curDigits.length === 0 ? (
-                      <span className="text-2xl font-black">?</span>
-                    ) : (
-                      curDigits.map((d, dIdx) => (
-                        <button
-                          key={dIdx}
-                          type="button"
-                          onPointerDown={(e) => startDigitDrag(d, 'ans', e, dIdx)}
-                          style={{ touchAction: 'none' }}
-                          className="w-9 h-10 rounded-xl bg-white hover:bg-rose-50 border border-slate-300 shadow-2xs text-2xl font-black text-slate-900 flex items-center justify-center cursor-grab active:cursor-grabbing"
-                        >
-                          {d}
-                        </button>
-                      ))
-                    )}
-                    {isCurChecked && curDigits.length > 0 && (isCurRight ? <Check size={18} className="ml-1 shrink-0" /> : <X size={18} className="ml-1 shrink-0" />)}
-                  </div>
-
-                  {NAMITA_TASKS[namitaIdx].exprRight && (
-                    <span className="text-indigo-700">{NAMITA_TASKS[namitaIdx].exprRight}</span>
-                  )}
-                </div>
-
-                {/* Micro-Step Shopkeeper Hint Pill */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {showHint && (
-                    <span className="px-4 py-1.5 rounded-full bg-amber-100 text-amber-950 text-xs sm:text-sm font-black tabular-nums">
-                      {NAMITA_TASKS[namitaIdx].isReverse
-                        ? tr(
-                            `Flip! Solve ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99} → Give ₹${NAMITA_TASKS[namitaIdx].subNote} (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 back!`,
-                            `पलटो! ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99} → ₹${NAMITA_TASKS[namitaIdx].subNote} दो (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 वापस!`,
-                            `ઉલટાવો! ₹${NAMITA_TASKS[namitaIdx].subNote} ની નોટ (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 પાછો!`
-                          )
-                        : tr(
-                            `Step 1: Give ₹${NAMITA_TASKS[namitaIdx].subNote} note → ${NAMITA_TASKS[namitaIdx].noteStepVal} | Step 2: Get +₹1 back!`,
-                            `कदम 1: ₹${NAMITA_TASKS[namitaIdx].subNote} दो → ${NAMITA_TASKS[namitaIdx].noteStepVal} | कदम 2: +₹1 वापस लो!`,
-                            `પગલું 1: ₹${NAMITA_TASKS[namitaIdx].subNote} આપો → ${NAMITA_TASKS[namitaIdx].noteStepVal} | પગલું 2: +₹1 પાછા લો!`
-                          )}
-                    </span>
-                  )}
+              <div className="flex items-center gap-2.5">
+                {(curDigits.length > 0 || isCurChecked) && (
                   <button
                     type="button"
-                    onClick={() => setShowHintMap((p) => ({ ...p, [curId]: !showHint }))}
-                    className="px-3 py-1 rounded-full text-xs font-extrabold border bg-slate-50 hover:bg-amber-50 border-slate-300 text-slate-600 cursor-pointer"
+                    onClick={() => resetCurrentTask(curId)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-base font-semibold cursor-pointer"
                   >
-                    {showHint ? tr('Hide Steps', 'कदम छिपाएँ', 'પગલાં છુપાવો') : tr('Show Steps', 'कदम दिखाएँ', 'પગલાં બતાવો')}
+                    <RotateCcw size={15} /> {tr('Clear', 'साफ़ करें', 'સાફ કરો')}
                   </button>
+                )}
+              </div>
+            </div>
+
+            <CartoonCalculator />
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE 5: NAMITA'S TRICK — NUMBER LINE + MONEY NOTE VISUAL (Book p. 52) */}
+      {stage === 4 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <QuestionHeader>
+            {namitaMicro < 3
+              ? tr(
+                  'Book Q (p. 52): Namita wants to subtract 9 quickly (67 − 9 = ___). Pay a ₹10 note and get ₹1 back!',
+                  'पुस्तक प्र. (पृ. 52): नमिता झटपट 9 घटाना चाहती है (67 − 9 = ___)। ₹10 का नोट दें और ₹1 वापस लें!',
+                  'પુસ્તક પ્ર. (પા. 52): નમિતા ઝડપથી 9 બાદ કરવા માંગે છે (67 − 9 = ___). ₹10 ની નોટ આપી ₹1 પાછો લો!'
+                )
+              : namitaMicro === 3
+                ? tr(
+                    'Book Q (p. 52): How does Namita subtract 99 quickly? Subtract 100 first, then add 1 back! (187 − 99 = ___)',
+                    'पुस्तक प्र. (पृ. 52): नमिता 99 झटपट कैसे घटाती है? पहले 100 घटाएँ, फिर 1 वापस जोड़ें! (187 − 99 = ___)',
+                    'પુસ્તક પ્ર. (પા. 52): નમિતા 99 ઝડપથી કેવી રીતે બાદ કરે છે? પહેલાં 100 બાદ કરી 1 ઉમેરો! (187 − 99 = ___)'
+                  )
+                : namitaMicro <= 6
+                  ? tr(
+                      'Example 1 (Book p. 52): How do we find the missing number in 32 − ___ = 9? Let’s solve it step by step!',
+                      'उदाहरण 1 (पृ. 52): 32 − ___ = 9 में खाली संख्या कैसे निकालें? आइए कदम-दर-कदम समझें!',
+                      'ઉદાહરણ 1 (પા. 52): 32 − ___ = 9 માં ખૂટતી સંખ્યા કેવી રીતે શોધવી? ચાલો પગલે-પગલે સમજીએ!'
+                    )
+                  : tr(
+                      'Example 2 (Book p. 52): Now let’s find the missing number in 877 − ___ = 99 step by step!',
+                      'उदाहरण 2 (पृ. 52): अब आइए 877 − ___ = 99 में खाली संख्या कदम-दर-कदम निकालें!',
+                      'ઉદાહરણ 2 (પા. 52): હવે ચાલો 877 − ___ = 99 માં ખૂટતી સંખ્યા પગલે-પગલે શોધીએ!'
+                    )}
+          </QuestionHeader>
+
+          <StepDots total={10} current={namitaMicro} onSelect={setNamitaMicro} />
+
+          <div className="flex-1 min-h-0 flex items-center justify-center px-4">
+            {namitaMicro < 3 ? (
+              <div className="w-full max-w-4xl grid grid-cols-[1.35fr_1fr] gap-6 items-center">
+                {/* Visual Number Line Jump Diagram */}
+                <div className="bg-white/95 border border-slate-200 rounded-3xl p-5 shadow-xs flex flex-col items-center gap-3 tabular-nums">
+                  <div className="text-base font-bold text-slate-800">
+                    {tr('67 − 9 is the same as jumping −10, then +1!', '67 − 9 का मतलब: पहले −10 कूदें, फिर +1 आगे आएँ!', '67 − 9 એટલે: પહેલાં −10 કૂદો, પછી +1 આગળ આવો!')}
+                  </div>
+
+                  <svg viewBox="0 0 520 155" className="w-full h-[155px]">
+                    {/* Main number line */}
+                    <line x1="24" y1="108" x2="496" y2="108" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+                    {[55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67].map((num, i) => {
+                      const x = 42 + i * 36.5;
+                      const isStart = num === 67;
+                      const isMid = num === 57 && namitaMicro >= 1;
+                      const isEnd = num === 58 && namitaMicro >= 2;
+                      return (
+                        <g key={num}>
+                          <line x1={x} y1="101" x2={x} y2="115" stroke="#64748B" strokeWidth="2" />
+                          <circle
+                            cx={x}
+                            cy="108"
+                            r={isStart || isMid || isEnd ? 7 : 3.5}
+                            fill={isEnd ? '#059669' : isMid ? '#0284C7' : isStart ? '#1E293B' : '#CBD5E1'}
+                          />
+                          <text
+                            x={x}
+                            y="136"
+                            textAnchor="middle"
+                            fontSize={isStart || isMid || isEnd ? '15' : '12'}
+                            fontWeight={isStart || isMid || isEnd ? '700' : '600'}
+                            fill={isEnd ? '#047857' : isMid ? '#0369A1' : isStart ? '#0F172A' : '#64748B'}
+                          >
+                            {num}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* Big -10 arc from 67 (x=480) to 57 (x=115) */}
+                    {namitaMicro >= 1 && (
+                      <g>
+                        <path
+                          d="M 480,98 Q 297,14 115,96"
+                          fill="none"
+                          stroke="#E11D48"
+                          strokeWidth="3"
+                          strokeDasharray="6 4"
+                        />
+                        <polygon points="115,96 125,88 127,98" fill="#E11D48" />
+                        <rect x="255" y="24" width="84" height="24" rx="12" fill="#FFE4E6" stroke="#FB7185" />
+                        <text x="297" y="40" textAnchor="middle" fontSize="13" fontWeight="700" fill="#9F1239">
+                          − 10
+                        </text>
+                      </g>
+                    )}
+
+                    {/* +1 hop from 57 (x=115) to 58 (x=151.5) */}
+                    {namitaMicro >= 2 && (
+                      <g>
+                        <path d="M 115,98 Q 133,66 151,98" fill="none" stroke="#D97706" strokeWidth="3" />
+                        <polygon points="151,98 143,89 152,87" fill="#D97706" />
+                        <rect x="111" y="54" width="44" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B" />
+                        <text x="133" y="69" textAnchor="middle" fontSize="12" fontWeight="700" fill="#92400E">
+                          + 1
+                        </text>
+                      </g>
+                    )}
+                  </svg>
+
+                  <div className="text-xl font-bold text-slate-900">
+                    {namitaMicro === 0
+                      ? '67 − 9 = ?'
+                      : namitaMicro === 1
+                        ? '67 − 10 = 57'
+                        : '67 − 9 = 57 + 1 = 58 ✓'}
+                  </div>
                 </div>
 
-                {/* 0..9 Tray */}
-                <div className="flex flex-wrap justify-center lg:justify-start gap-2 pt-1">
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
-                      style={{ touchAction: 'none' }}
-                      className="w-11 h-11 rounded-2xl bg-slate-100 border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-black text-indigo-900 shadow-xs cursor-grab active:cursor-grabbing transition"
-                    >
-                      {d}
-                    </button>
-                  ))}
+                {/* Right Cash Note Story Card */}
+                <div className="bg-white/95 border border-slate-200 rounded-3xl p-5 shadow-xs flex flex-col gap-3 tabular-nums">
+                  <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-100 text-slate-900 font-bold text-lg">
+                    <span>{tr('You have:', 'आपके पास:', 'તમારી પાસે:')}</span>
+                    <span className="text-2xl">₹67</span>
+                  </div>
+
+                  <div
+                    className={`flex items-center justify-between p-3 rounded-2xl border font-semibold transition-colors ${
+                      namitaMicro >= 1
+                        ? 'bg-rose-50 border-rose-200 text-rose-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-400'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 text-base">
+                      <Banknote size={18} /> {tr('Step 1: Pay ₹10 note', 'कदम 1: ₹10 नोट दें', 'પગલું 1: ₹10 નોટ આપો')}
+                    </span>
+                    <span className="text-xl font-bold">
+                      {namitaMicro >= 1 ? '→ ₹57' : '—'}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`flex items-center justify-between p-3 rounded-2xl border font-semibold transition-colors ${
+                      namitaMicro >= 2
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-400'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 text-base">
+                      <Coins size={18} /> {tr('Step 2: Get +₹1 back', 'कदम 2: ₹1 वापस लें', 'પગલું 2: ₹1 પાછો લો')}
+                    </span>
+                    <span className="text-2xl font-bold text-emerald-700">
+                      {namitaMicro >= 2 ? '→ ₹58 ✓' : '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : namitaMicro === 3 ? (
+              /* Step 3: Subtracting 99 = -100 + 1 */
+              <div className="w-full max-w-4xl grid grid-cols-2 gap-6 items-stretch tabular-nums">
+                <div className="bg-white/95 border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between gap-4">
+                  <div className="text-lg font-bold text-slate-900">
+                    {tr('Subtract 9 (Use 10):', '9 घटाना (10 का उपयोग):', '9 બાદ કરવા (10 વાપરો):')}
+                  </div>
+                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-center justify-between text-2xl font-bold">
+                    <span>67</span>
+                    <span className="text-sm px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">−10</span>
+                    <span className="text-sky-800">57</span>
+                    <span className="text-sm px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">+1</span>
+                    <span className="px-3 py-1 rounded-xl bg-emerald-600 text-white">58</span>
+                  </div>
+                  <div className="text-base font-semibold text-slate-600">
+                    67 − 9 = 58
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  {curDigits.length > 0 && !isCurRight && (
-                    <button
-                      type="button"
-                      onClick={() => setCheckedMap((p) => ({ ...p, [curId]: true }))}
-                      className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-base font-extrabold shadow-md cursor-pointer transition"
-                    >
-                      <Check size={18} /> {tr('Check Answer', 'उत्तर जाँचें', 'જવાબ ચકાસો')}
-                    </button>
-                  )}
+                <div className="bg-white/95 border border-blue-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between gap-4">
+                  <div className="text-lg font-bold text-blue-950">
+                    {tr('Subtract 99 (Use 100!):', '99 घटाना (100 का उपयोग!):', '99 બાદ કરવા (100 વાપરો!):')}
+                  </div>
+                  <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center justify-between text-2xl font-bold">
+                    <span>187</span>
+                    <span className="text-sm px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">−100</span>
+                    <span className="text-blue-800">87</span>
+                    <span className="text-sm px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">+1</span>
+                    <span className="px-3 py-1 rounded-xl bg-emerald-600 text-white">88</span>
+                  </div>
+                  <div className="text-base font-semibold text-blue-900">
+                    187 − 99 = 88
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Steps 4..9: One-by-one step-by-step reverse subtraction (32 - ? = 9 then 877 - ? = 99) */
+              (() => {
+                const isFirst = namitaMicro <= 6;
+                const localStep = isFirst ? namitaMicro - 4 : namitaMicro - 7; // 0 = flip, 1 = -10/-100, 2 = +1 & verify
+                const ex = isFirst
+                  ? {
+                      badge: tr('Example 1', 'उदाहरण 1', 'ઉદાહરણ 1'),
+                      total: 32,
+                      remain: 9,
+                      note: 10,
+                      stepVal: 22,
+                      ans: 23,
+                      accentText: 'text-sky-700',
+                    }
+                  : {
+                      badge: tr('Example 2', 'उदाहरण 2', 'ઉદાહરણ 2'),
+                      total: 877,
+                      remain: 99,
+                      note: 100,
+                      stepVal: 777,
+                      ans: 778,
+                      accentText: 'text-violet-700',
+                    };
 
-                  {(curDigits.length > 0 || isCurChecked) && (
-                    <button
-                      type="button"
-                      onClick={() => resetCurrentTask(curId)}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white hover:bg-rose-50 border-2 border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-sm font-extrabold cursor-pointer transition"
-                    >
-                      <RotateCcw size={15} /> {tr('Reset', 'रीसेट', 'રીસેટ')}
-                    </button>
-                  )}
-
-                  {isCurRight && (
-                    <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-base tabular-nums">
-                        <Sparkles size={16} /> = {curExpected.toLocaleString()}!
+                return (
+                  <motion.div
+                    key={isFirst ? 'rev-ex-1' : 'rev-ex-2'}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="w-full max-w-5xl grid grid-cols-[1fr_1.35fr] gap-8 items-center tabular-nums"
+                  >
+                    {/* Left: Clean Large Equation (No Boxes) */}
+                    <div className="flex flex-col items-center justify-center gap-5 px-2">
+                      <span className={`text-xl font-bold ${ex.accentText}`}>
+                        {ex.badge}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => (namitaIdx < NAMITA_TASKS.length - 1 ? setNamitaIdx((i) => i + 1) : next())}
-                        className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-base font-extrabold shadow-md cursor-pointer transition"
+
+                      <div className="flex items-center justify-center gap-3 text-5xl lg:text-6xl font-bold text-slate-900">
+                        <span>{ex.total}</span>
+                        <span className="text-slate-500">−</span>
+                        <span
+                          className={`min-w-[96px] h-16 px-4 rounded-2xl border-2 flex items-center justify-center transition-colors ${
+                            localStep >= 2
+                              ? 'bg-emerald-600 border-emerald-700 text-white'
+                              : 'bg-blue-50 border-dashed border-blue-400 text-blue-600'
+                          }`}
+                        >
+                          {localStep >= 2 ? ex.ans : '?'}
+                        </span>
+                        <span className="text-slate-500">=</span>
+                        <span className="text-amber-700">{ex.remain}</span>
+                      </div>
+
+                      {localStep >= 2 && (
+                        <div className="text-2xl font-bold text-emerald-700">
+                          {ex.total} − {ex.ans} = {ex.remain} ✓
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right: Clean Step-by-Step Rows (Single Panel, Divider Lines Only) */}
+                    <div className="bg-white/95 border border-slate-200 rounded-3xl px-7 py-3 shadow-xs divide-y divide-slate-200">
+                      {/* Step 1: Flip */}
+                      <div className="flex items-center justify-between py-5 gap-4">
+                        <span className="text-xl font-semibold text-sky-900">
+                          {tr('Step 1: Flip', 'कदम 1: पलटें', 'પગલું 1: ઉલટાવો')}
+                        </span>
+                        <span className="text-3xl font-bold text-sky-700 shrink-0">
+                          {ex.total} − {ex.remain}
+                        </span>
+                      </div>
+
+                      {/* Step 2: Subtract 10 or 100 */}
+                      <div
+                        className={`flex items-center justify-between py-5 gap-4 transition-colors ${
+                          localStep >= 1 ? 'text-rose-900' : 'text-slate-300'
+                        }`}
                       >
-                        {tr('Next', 'आगे', 'આગળ')} <ArrowRight size={17} />
-                      </button>
-                    </motion.div>
+                        <span className="text-xl font-semibold">
+                          {tr(`Step 2: Subtract ${ex.note}`, `कदम 2: ${ex.note} घटाएँ`, `પગલું 2: ${ex.note} બાદ કરો`)}
+                        </span>
+                        <span className="text-3xl font-bold shrink-0">
+                          {localStep >= 1 ? `${ex.total} − ${ex.note} = ${ex.stepVal}` : '—'}
+                        </span>
+                      </div>
+
+                      {/* Step 3: Add +1 back */}
+                      <div
+                        className={`flex items-center justify-between py-5 gap-4 transition-colors ${
+                          localStep >= 2 ? 'text-emerald-900' : 'text-slate-300'
+                        }`}
+                      >
+                        <span className="text-xl font-semibold">
+                          {tr('Step 3: Add 1 back', 'कदम 3: 1 वापस जोड़ें', 'પગલું 3: 1 પાછો ઉમેરો')}
+                        </span>
+                        <span className={`text-3xl font-bold shrink-0 ${localStep >= 2 ? 'text-emerald-700' : ''}`}>
+                          {localStep >= 2 ? `${ex.stepVal} + 1 = ${ex.ans}` : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })()
+            )}
+          </div>
+        </div>
+      )}
+
+      {stage === 5 && (
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <QuestionHeader>
+              {NAMITA_TASKS[namitaIdx].isReverse
+                ? tr(
+                    `Book Q (p. 52): Find a way to get 9 or 99 as the answer: ${NAMITA_TASKS[namitaIdx].exprLeft} ? ${NAMITA_TASKS[namitaIdx].exprRight}`,
+                    `पुस्तक प्र. (पृ. 52): उत्तर 9 या 99 लाएँ: ${NAMITA_TASKS[namitaIdx].exprLeft} ? ${NAMITA_TASKS[namitaIdx].exprRight}`,
+                    `પુસ્તક પ્ર. (પા. 52): જવાબ 9 કે 99 લાવો: ${NAMITA_TASKS[namitaIdx].exprLeft} ? ${NAMITA_TASKS[namitaIdx].exprRight}`
+                  )
+                : tr(
+                    `Book Q (p. 52): Quickly subtract 9 or 99: ${NAMITA_TASKS[namitaIdx].exprLeft} ?`,
+                    `पुस्तक प्र. (पृ. 52): झटपट 9 या 99 घटाएँ: ${NAMITA_TASKS[namitaIdx].exprLeft} ?`,
+                    `પુસ્તક પ્ર. (પા. 52): ઝડપથી 9 કે 99 બાદ કરો: ${NAMITA_TASKS[namitaIdx].exprLeft} ?`
                   )}
+            </QuestionHeader>
+            <div className="flex flex-wrap gap-1.5 shrink-0">
+              {NAMITA_TASKS.map((t, idx) => {
+                const arr = digitsMap[t.id] ?? [];
+                const solved = checkedMap[t.id] && arr.length > 0 && Number(arr.join('')) === t.ans;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setNamitaIdx(idx)}
+                    className={`px-3 py-1 rounded-full text-sm font-semibold border cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                      idx === namitaIdx
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : solved
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {t.tag} {solved && <Check size={13} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 flex items-center justify-center gap-10">
+            <div className="flex-1 max-w-xl flex flex-col items-start gap-4">
+              <div className="flex items-center gap-3 text-4xl font-bold tabular-nums">
+                <span className="text-slate-900">{NAMITA_TASKS[namitaIdx].exprLeft}</span>
+
+                <div
+                  ref={ansBoxRef}
+                  style={{ touchAction: 'none' }}
+                  className={`min-w-[144px] h-14 px-3 rounded-2xl border-2 flex items-center justify-center gap-1 transition-colors ${
+                    dragDigit?.hover
+                      ? 'bg-blue-100 border-blue-600 ring-2 ring-blue-200'
+                      : curDigits.length === 0
+                        ? 'bg-blue-50/70 border-dashed border-blue-400 text-blue-400'
+                        : isCurChecked
+                          ? isCurRight
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                            : 'bg-rose-50 border-rose-500 text-rose-700'
+                          : 'bg-sky-50 border-sky-500 text-slate-900'
+                  }`}
+                >
+                  {curDigits.length === 0 ? (
+                    <span className="text-xl font-bold">?</span>
+                  ) : (
+                    curDigits.map((d, dIdx) => (
+                      <button
+                        key={dIdx}
+                        type="button"
+                        onPointerDown={(e) => startDigitDrag(d, 'ans', e, dIdx)}
+                        style={{ touchAction: 'none' }}
+                        className="w-8 h-9 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 text-xl font-bold text-slate-900 flex items-center justify-center cursor-grab active:cursor-grabbing"
+                      >
+                        {d}
+                      </button>
+                    ))
+                  )}
+                  {isCurChecked && curDigits.length > 0 && (isCurRight ? <Check size={17} className="ml-1 shrink-0" /> : <X size={17} className="ml-1 shrink-0" />)}
                 </div>
+
+                {NAMITA_TASKS[namitaIdx].exprRight && (
+                  <span className="text-blue-700">{NAMITA_TASKS[namitaIdx].exprRight}</span>
+                )}
               </div>
 
-              <div className="flex flex-col items-center">
-                <CartoonCalculator />
+              <div className="flex flex-wrap items-center gap-2">
+                {showHint && (
+                  <span className="px-3.5 py-1 rounded-full bg-amber-100 text-amber-950 text-sm font-semibold tabular-nums">
+                    {NAMITA_TASKS[namitaIdx].isReverse
+                      ? tr(
+                          `Flip! ${NAMITA_TASKS[namitaIdx].startVal} − ${NAMITA_TASKS[namitaIdx].subNote === 10 ? 9 : 99} → −₹${NAMITA_TASKS[namitaIdx].subNote} (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 back`,
+                          `पलटो! −₹${NAMITA_TASKS[namitaIdx].subNote} (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 वापस`,
+                          `ઉલટાવો! −₹${NAMITA_TASKS[namitaIdx].subNote} (${NAMITA_TASKS[namitaIdx].noteStepVal}), +₹1 પાછો`
+                        )
+                      : tr(
+                          `Step 1: −₹${NAMITA_TASKS[namitaIdx].subNote} → ${NAMITA_TASKS[namitaIdx].noteStepVal} | Step 2: +₹1 back`,
+                          `कदम 1: −₹${NAMITA_TASKS[namitaIdx].subNote} → ${NAMITA_TASKS[namitaIdx].noteStepVal} | कदम 2: +₹1 वापस`,
+                          `પગલું 1: −₹${NAMITA_TASKS[namitaIdx].subNote} → ${NAMITA_TASKS[namitaIdx].noteStepVal} | પગલું 2: +₹1`
+                        )}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowHintMap((p) => ({ ...p, [curId]: !showHint }))}
+                  className="px-3.5 py-1 rounded-full text-sm font-semibold border bg-white hover:bg-slate-50 border-slate-300 text-slate-700 cursor-pointer"
+                >
+                  {showHint ? tr('Hide Steps', 'कदम छिपाएँ', 'પગલાં છુપાવો') : tr('Show Steps', 'कदम दिखाएँ', 'પગલાં બતાવો')}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onPointerDown={(e) => startDigitDrag(d, 'tray', e)}
+                    style={{ touchAction: 'none' }}
+                    className="w-10 h-10 rounded-xl bg-white border-2 border-blue-200 hover:border-blue-500 hover:bg-blue-50 text-lg font-bold text-blue-900 cursor-grab active:cursor-grabbing tabular-nums"
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {(curDigits.length > 0 || isCurChecked) && (
+                  <button
+                    type="button"
+                    onClick={() => resetCurrentTask(curId)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-rose-50 border border-slate-300 text-slate-700 text-base font-semibold cursor-pointer"
+                  >
+                    <RotateCcw size={15} /> {tr('Clear', 'साफ़ करें', 'સાફ કરો')}
+                  </button>
+                )}
               </div>
             </div>
-          )}
 
-          {/* Floating Drag Ghost */}
-          {dragDigit && (
-            <div
-              style={{
-                position: 'fixed',
-                left: dragDigit.x,
-                top: dragDigit.y,
-                transform: 'translate(-50%, -50%) scale(1.15)',
-                pointerEvents: 'none',
-                zIndex: 9999,
-              }}
-              className="w-12 h-12 rounded-2xl bg-indigo-600 text-white text-2xl font-black shadow-2xl flex items-center justify-center"
-            >
-              {dragDigit.val}
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+            <CartoonCalculator />
+          </div>
+        </div>
+      )}
+
+      {dragDigit && (
+        <DragGhostPortal>
+          <div
+            style={{
+              position: 'fixed',
+              left: dragDigit.x,
+              top: dragDigit.y,
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'none',
+              zIndex: 9999,
+            }}
+            className="w-11 h-11 rounded-xl bg-blue-600 text-white text-xl font-bold shadow-xl flex items-center justify-center tabular-nums"
+          >
+            {dragDigit.val}
+          </div>
+        </DragGhostPortal>
+      )}
+
+      <BottomActionDock
+        showMiniMascot={stage > 0}
+        mascotMood={dockStatus === 'success' ? 'dance' : dockStatus === 'warning' ? 'thinking' : 'happy'}
+        status={dockStatus}
+        feedbackText={dockFeedback}
+        onPrevious={stage > 0 ? backSlide : undefined}
+        actionLabel={dockActionLabel}
+        onAction={handleDockAction}
+      />
+    </LessonStage>
   );
 };

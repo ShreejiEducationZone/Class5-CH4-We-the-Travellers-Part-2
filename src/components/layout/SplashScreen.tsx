@@ -59,7 +59,7 @@ export const SplashScreen: React.FC<{ onComplete: () => void }> = ({ onComplete 
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-              className="text-blue-200 font-normal uppercase text-sm md:text-base mb-1"
+              className="text-blue-200 font-normal text-sm md:text-base mb-1"
             >
               {meta.board}
             </motion.div>

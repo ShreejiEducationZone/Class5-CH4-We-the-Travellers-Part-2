@@ -204,7 +204,7 @@ export const Narrate: React.FC<{
       )}
       <div className="flex-1 text-center sm:text-left">
         {speaker && (
-          <p className="text-base sm:text-xl font-extrabold uppercase tracking-wide text-slate-500 mb-1">
+          <p className="text-base sm:text-xl font-semibold tracking-wide text-slate-500 mb-1">
             {speaker}
           </p>
         )}
@@ -249,23 +249,21 @@ export const NextArrowButton: React.FC<{
   ariaLabel?: string;
   className?: string;
 }> = ({ onClick, ariaLabel = 'Next step', className = '' }) => (
-  <motion.button
+  <button
     type="button"
     onClick={onClick}
     aria-label={ariaLabel}
-    whileHover={{ scale: 1.07 }}
-    whileTap={{ scale: 0.94 }}
-    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 hover:bg-indigo-600 text-white shadow-md transition-colors cursor-pointer ${className}`}
+    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 hover:bg-blue-600 text-white shadow-sm transition-colors cursor-pointer ${className}`}
   >
     <ArrowRight size={20} strokeWidth={2.4} />
-  </motion.button>
+  </button>
 );
 
 export const AnswerLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <motion.div
     initial={{ opacity: 0, y: 6 }}
     animate={{ opacity: 1, y: 0 }}
-    className="flex items-start gap-3 border-l-[3px] border-emerald-500 pl-3.5 py-1 text-base sm:text-lg font-medium text-slate-700 leading-relaxed"
+    className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-base sm:text-lg font-medium text-slate-700 leading-relaxed"
   >
     <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white text-[11px] font-bold">
       ✓
@@ -298,8 +296,8 @@ export const TapGrid: React.FC<{
           disabled={!onToggle}
           onClick={onToggle ? () => onToggle(i) : undefined}
           aria-label={`Square ${i + 1}${on ? ', coloured' : ''}`}
-          className={`aspect-square rounded-md border-2 transition-all ${
-            onToggle ? 'cursor-pointer hover:scale-[1.04]' : 'cursor-default'
+          className={`aspect-square rounded-md border-2 transition-colors ${
+            onToggle ? 'cursor-pointer hover:opacity-90' : 'cursor-default'
           }`}
           style={{
             background: on ? color : '#ffffff',
